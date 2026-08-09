@@ -1,0 +1,51 @@
+Begümce — kafe sitesi + admin panel (saf PHP, mobil öncelikli)
+
+1) VERİTABANINI KUR
+phpMyAdmin'e gir → "İçe Aktar" (Import) → schema.sql dosyasını seç → çalıştır.
+Bu, gerekli tabloları (categories, products, settings, admin_users) oluşturur
+ve mevcut örnek menüyü + bir admin kullanıcısı ekler.
+
+Admin girişi:
+  kullanıcı adı: admin
+  şifre: Begumce2971!
+GİRİŞ YAPAR YAPMAZ "Şifre" sekmesinden bu şifreyi değiştir.
+
+2) config.php'Yİ DOLDUR
+DB_HOST / DB_NAME / DB_USER / DB_PASS alanlarını hosting'inin (cPanel vb.)
+verdiği veritabanı bilgileriyle doldur. DB_NAME'i schema.sql'i içe
+aktardığın veritabanının adıyla eşleştirmeyi unutma (varsayılan: begumce_kafe).
+
+3) NASIL ÖNİZLENİR (yerelde)
+Klasörde terminalde:
+    php -S localhost:8000
+sonra http://localhost:8000 (site) ve http://localhost:8000/admin (panel) aç.
+Gerçek hosting'e yüklediğinde otomatik çalışır, ekstra kurulum gerekmez.
+
+4) SAYFA YAPISI
+  index.php → ana sayfa (video giriş, hero, konsept, galeri, dış mekan, konum)
+  menu.php  → menü (ayrı sayfa, admin panelden yönetilen kategoriler/ürünler)
+  partials/style.php → her iki sayfanın da paylaştığı ortak CSS
+
+5) ADMIN PANELDEN YÖNETİLEBİLENLER
+  /admin           → giriş ekranı (oturum yoksa otomatik buraya düşer)
+  /admin/categories.php → kategoriler (ekle/düzenle/sil, sıralama, emoji ikon)
+  /admin/products.php   → ürünler: kategori, ad, açıklama, fiyat, fotoğraf
+                           (JPG/PNG/WEBP), kart rengi, sırala, göster/gizle
+  /admin/settings.php   → adres, telefon, instagram, çalışma saatleri, harita linki
+  /admin/change-password.php → admin şifresini değiştir
+
+Ürün fotoğrafı yüklenince kartta fotoğraf görünür; yüklenmezse emoji simge
+kullanılır (ikisi birden mümkün, fotoğraf öncelikli). Menü sayfası (menu.php)
+tüm bu veriyi doğrudan veritabanından okuyor — kod değiştirmene gerek yok.
+
+6) YAYINA ALMADAN ÖNCE
+- Instagram kullanıcı adı hâlâ boş — /admin/settings.php'den girilebilir
+- uploads/products/ klasörünün sunucuda yazılabilir (writable) olduğundan emin ol
+
+GÜVENLİK NOTLARI
+- Şifreler bcrypt ile hashleniyor, admin formlarında CSRF token var
+- Yüklenen fotoğraflar mime-type kontrolünden geçiyor, rastgele isimle kaydediliyor
+- uploads/products/ klasöründe PHP dosyası çalıştırılmasını engelleyen bir
+  .htaccess var (Apache için — Nginx kullanıyorsan hosting sağlayıcına
+  "PHP execution'ı uploads klasöründe kapatın" diye belirt)
+- config.php'yi asla herkese açık bir yere (GitHub public repo vb.) koyma

@@ -1,0 +1,22 @@
+# Gizli bilgiler — asla depoya girmesin
+config.php
+
+# Geliştirme sırasında kullanılan tek seferlik test dosyası
+db-test.php
+
+# İşletim sistemi / arşiv çöpü
+.DS_Store
+*.zip
+
+# Ham/işlenmemiş kaynak fotoğraflar (siteye eklenen işlenmiş halleri
+# assets/gallery/ ve assets/disaridan/ altında zaten var)
+assets/*.PNG
+assets/IMG_*.png
+assets/WhatsApp Image*
+assets/logo-mark-raw-2.png
+assets/logo-mark-hires-raw-2.png
+
+# Admin panelden yüklenen ürün fotoğrafları (çalışma zamanı verisi,
+# kaynak kod değil — .htaccess hariç)
+uploads/products/*
+!uploads/products/.htaccess
