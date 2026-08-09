@@ -4,9 +4,6 @@ config.php
 # Geliştirme sırasında kullanılan tek seferlik test dosyası
 db-test.php
 
-# Canlıda bir kez çalıştırıp silinecek onarıcı (public repo'ya girmesin)
-fix-izinler.php
-
 # İşletim sistemi / arşiv çöpü
 .DS_Store
 *.zip
