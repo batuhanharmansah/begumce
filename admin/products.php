@@ -2,7 +2,41 @@
 require_once __DIR__ . '/includes/auth.php';
 require_login();
 
-$colors = ['c1' => 'Mercan', 'c2' => 'Limon', 'c3' => 'Tarçın', 'c4' => 'Üzüm', 'c5' => 'Mürekkep'];
+$colors = [
+    'c1'  => 'Mercan',
+    'c2'  => 'Limon',
+    'c3'  => 'Turuncu',
+    'c4'  => 'Üzüm',
+    'c5'  => 'Mürekkep',
+    'c6'  => 'Altın',
+    'c7'  => 'Krem',
+    'c8'  => 'Nane',
+    'c9'  => 'Gök',
+    'c10' => 'Gül',
+    'c11' => 'Kahve',
+    'c12' => 'Fıstık',
+    'c13' => 'Şeftali',
+    'c14' => 'Lavanta',
+    'c15' => 'Zümrüt',
+];
+
+$colorHex = [
+    'c1'  => '#FF4D75',
+    'c2'  => '#D8F23C',
+    'c3'  => '#FF7A3D',
+    'c4'  => '#7B2D8E',
+    'c5'  => '#211016',
+    'c6'  => '#C9A227',
+    'c7'  => '#F1D48C',
+    'c8'  => '#2BB673',
+    'c9'  => '#3D8BFF',
+    'c10' => '#E85D8A',
+    'c11' => '#6B3E2E',
+    'c12' => '#A8C256',
+    'c13' => '#F4C095',
+    'c14' => '#5C4B8A',
+    'c15' => '#0F766E',
+];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -150,9 +184,8 @@ require __DIR__ . '/includes/header.php';
 
       <label>Kart rengi</label>
       <div class="swatches">
-        <?php $swMap = ['c1'=>'#FF4D75','c2'=>'#D8F23C','c3'=>'#FF7A3D','c4'=>'#7B2D8E','c5'=>'#211016']; ?>
         <?php foreach ($colors as $key => $label): ?>
-          <label class="swatch-opt <?= $editing['card_color'] === $key ? 'checked' : '' ?>" style="background:<?= $swMap[$key] ?>" title="<?= htmlspecialchars($label) ?>">
+          <label class="swatch-opt <?= $editing['card_color'] === $key ? 'checked' : '' ?>" style="background:<?= htmlspecialchars($colorHex[$key]) ?>" title="<?= htmlspecialchars($label) ?>">
             <input type="radio" name="card_color" value="<?= $key ?>" <?= $editing['card_color'] === $key ? 'checked' : '' ?>
               onclick="document.querySelectorAll('.swatch-opt').forEach(function(el){el.classList.remove('checked')}); this.parentElement.classList.add('checked');">
           </label>

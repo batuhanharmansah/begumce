@@ -64,8 +64,8 @@ $flash = get_flash();
   .btn.ghost{background:transparent; color:var(--ink); border:2px solid var(--ink);}
   .row{display:flex; gap:14px; flex-wrap:wrap;}
   .row > *{flex:1; min-width:180px;}
-  .swatches{display:flex; gap:8px; margin-top:4px;}
-  .swatch-opt{width:34px; height:34px; border-radius:50%; cursor:pointer; border:3px solid transparent;}
+  .swatches{display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;}
+  .swatch-opt{width:34px; height:34px; border-radius:50%; cursor:pointer; border:3px solid transparent; flex:0 0 auto;}
   .swatch-opt input{display:none;}
   .swatch-opt.checked{border-color:var(--ink);}
   .muted{color:#8a7f72; font-size:12.5px;}
