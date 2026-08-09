@@ -313,6 +313,9 @@
     width:38px; height:38px; border-radius:50%; border:1px solid rgba(251,241,226,.25);
     display:flex; align-items:center; justify-content:center; font-size:15px;
   }
+  footer .credit{margin-top:22px; font-size:11.5px; color:rgba(251,241,226,.45);}
+  footer .credit a{color:rgba(251,241,226,.7); text-decoration:underline; text-underline-offset:2px;}
+  footer .credit a:hover{color:var(--cream);}
 
   /* ================= BOTTOM NAV (mobile app feel) ================= */
   .tabbar{

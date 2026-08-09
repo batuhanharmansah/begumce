@@ -206,6 +206,7 @@ $ogImage   = $ogBaseUrl . '/assets/disaridan/hero.jpg';
     <a href="<?= htmlspecialchars($mapsUrl) ?>" aria-label="Konum">📍</a>
     <a href="<?= $phone !== '' ? 'tel:' . preg_replace('/\s+/', '', $phone) : '#' ?>" aria-label="Telefon">☎</a>
   </div>
+  <p class="credit"><a href="https://harmansahyazilim.com" target="_blank" rel="noopener noreferrer">Harmanşah Yazılım</a> tarafından yapılmıştır</p>
 </footer>
 
 <!-- ============ BOTTOM TABBAR (mobile) ============ -->
