@@ -92,7 +92,7 @@ $ogImage   = $ogBaseUrl . '/assets/disaridan/hero.jpg';
       <a href="#konum">Konum</a>
     </nav>
   </div>
-  <a href="menu.php" class="menu-btn">Menü</a>
+  <a href="/menu" class="menu-btn">Menü</a>
 </header>
 
 <!-- ============ HERO ============ -->
@@ -105,7 +105,7 @@ $ogImage   = $ogBaseUrl . '/assets/disaridan/hero.jpg';
       <h1>Sıradana <em>meydan</em><br>okuyoruz.</h1>
       <p class="sub">Begümce, kahvede ve tatlıda dünya standartlarını Niğde'ye taşıyan bir adres. Özenle kavrulmuş çekirdekler, elde hazırlanan tatlılar, titizlikle seçilmiş her detay — burada hiçbir şey tesadüfe bırakılmıyor.</p>
       <div class="cta-row">
-        <a href="menu.php" class="btn primary">Menüyü Gör</a>
+        <a href="/menu" class="btn primary">Menüyü Gör</a>
         <a href="#konum" class="btn ghost">Konum &amp; Saatler</a>
       </div>
     </div>
@@ -212,7 +212,7 @@ $ogImage   = $ogBaseUrl . '/assets/disaridan/hero.jpg';
 <!-- ============ BOTTOM TABBAR (mobile) ============ -->
 <nav class="tabbar" id="tabbar">
   <a href="#anasayfa" class="active" data-sec="anasayfa"><span class="ic">🏠</span>Ana Sayfa</a>
-  <a href="menu.php"><span class="ic">☕</span>Menü</a>
+  <a href="/menu"><span class="ic">☕</span>Menü</a>
   <a href="#konum" data-sec="konum"><span class="ic">📍</span>Konum</a>
 </nav>
 

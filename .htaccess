@@ -3,6 +3,30 @@
 # Apache + mod_expires/mod_deflate/mod_headers gerektirir (MAMP/çoğu
 # paylaşımlı hosting'de varsayılan olarak açıktır).
 
+# Temiz URL: /menu → menu.php (uzantı adres çubuğunda görünmez)
+# Eski .php linkleri 301 ile uzantısız adrese yönlendirilir.
+# Admin paneli (/admin/) bilinçli olarak dışarıda bırakıldı.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # /index.php → /
+  RewriteCond %{THE_REQUEST} \s/+index\.php[\s?] [NC]
+  RewriteRule ^index\.php$ / [R=301,L]
+
+  # /menu.php → /menu  (kökteki diğer public .php dosyaları da)
+  # Admin ve gerçek dosya yolları hariç.
+  RewriteCond %{THE_REQUEST} \s/+([^\s?]+)\.php[\s?] [NC]
+  RewriteCond %{REQUEST_URI} !^/admin/ [NC]
+  RewriteRule ^(.+)\.php$ /$1 [R=301,L]
+
+  # Uzantısız istek → varsa aynı isimli .php dosyasına iç yönlendirme
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME}.php -f
+  RewriteRule ^(.+)$ $1.php [L]
+</IfModule>
+
 <IfModule mod_expires.c>
   ExpiresActive On
   ExpiresByType image/jpeg        "access plus 1 month"

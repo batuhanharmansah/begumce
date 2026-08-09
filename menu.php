@@ -92,7 +92,7 @@ $ogImage   = $ogBaseUrl . '/assets/gallery/sunum.jpg';
 <meta property="og:title" content="Menü — Begümce | Zanaatkâr Kahve &amp; Tatlı">
 <meta property="og:description" content="Özenle kavrulmuş kahveler, elde hazırlanan tatlılar ve atıştırmalıklar.">
 <meta property="og:image" content="<?= htmlspecialchars($ogImage) ?>">
-<meta property="og:url" content="<?= htmlspecialchars($ogBaseUrl) ?>/menu.php">
+<meta property="og:url" content="<?= htmlspecialchars($ogBaseUrl) ?>/menu">
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Menü — Begümce | Zanaatkâr Kahve &amp; Tatlı">
@@ -118,15 +118,15 @@ $ogImage   = $ogBaseUrl . '/assets/gallery/sunum.jpg';
 <!-- ============ HEADER ============ -->
 <header id="siteHeader" class="solid">
   <div class="header-left">
-    <a href="index.php" class="logo">Begümce<img src="assets/logo-mark.png" alt="Begümce leopar amblemi" width="260" height="273"></a>
+    <a href="/" class="logo">Begümce<img src="assets/logo-mark.png" alt="Begümce leopar amblemi" width="260" height="273"></a>
     <nav class="desktop-nav">
-      <a href="index.php#konsept">Konsept</a>
-      <a href="index.php#galeri">Galeri</a>
-      <a href="index.php#disaridan">Dışarıdan</a>
-      <a href="index.php#konum">Konum</a>
+      <a href="/#konsept">Konsept</a>
+      <a href="/#galeri">Galeri</a>
+      <a href="/#disaridan">Dışarıdan</a>
+      <a href="/#konum">Konum</a>
     </nav>
   </div>
-  <a href="index.php" class="menu-btn">Ana Sayfa</a>
+  <a href="/" class="menu-btn">Ana Sayfa</a>
 </header>
 
 <!-- ============ MİNİ HERO ============ -->
@@ -181,9 +181,9 @@ $ogImage   = $ogBaseUrl . '/assets/gallery/sunum.jpg';
 
 <!-- ============ BOTTOM TABBAR (mobile) ============ -->
 <nav class="tabbar" id="tabbar">
-  <a href="index.php#anasayfa"><span class="ic">🏠</span>Ana Sayfa</a>
-  <a href="menu.php" class="active"><span class="ic">☕</span>Menü</a>
-  <a href="index.php#konum"><span class="ic">📍</span>Konum</a>
+  <a href="/#anasayfa"><span class="ic">🏠</span>Ana Sayfa</a>
+  <a href="/menu" class="active"><span class="ic">☕</span>Menü</a>
+  <a href="/#konum"><span class="ic">📍</span>Konum</a>
 </nav>
 
 <!-- ============ SAĞ ALT: KONUM / TELEFON / WHATSAPP (her zaman sabit) ============ -->
