@@ -32,6 +32,7 @@ function category_icons(): array
 
 /**
  * Gizli input + tıklanabilir emoji ızgarası basar.
+ * Compact ve full modda da ızgara varsayılan kapalıdır; toggle ile açılır.
  *
  * @param string $inputName form alanı adı (icon / glyph)
  * @param string $selected  seçili emoji
@@ -50,7 +51,7 @@ function render_icon_picker(string $inputName, string $selected = '☕', string 
 
     $formAttr = $formId !== '' ? ' form="' . htmlspecialchars($formId, ENT_QUOTES, 'UTF-8') . '"' : '';
     $uid = 'ip_' . bin2hex(random_bytes(4));
-    $wrapClass = $compact === 'compact' ? 'icon-picker-wrap compact' : 'icon-picker-wrap';
+    $wrapClass = $compact === 'compact' ? 'icon-picker-wrap compact' : 'icon-picker-wrap full';
     ?>
     <div class="<?= htmlspecialchars($wrapClass, ENT_QUOTES, 'UTF-8') ?>" data-picker="<?= htmlspecialchars($uid, ENT_QUOTES, 'UTF-8') ?>">
       <input type="hidden"
@@ -59,13 +60,11 @@ function render_icon_picker(string $inputName, string $selected = '☕', string 
              <?= $formAttr ?>
              class="icon-picker-value"
              id="<?= htmlspecialchars($uid, ENT_QUOTES, 'UTF-8') ?>_val">
-      <?php if ($compact === 'compact'): ?>
-        <button type="button" class="icon-picker-toggle" aria-expanded="false" title="İkon seç">
-          <span class="icon-picker-current"><?= $selected ?></span>
-          <span class="icon-picker-caret">▼</span>
-        </button>
-      <?php endif; ?>
-      <div class="icon-picker"<?= $compact === 'compact' ? ' hidden' : '' ?>>
+      <button type="button" class="icon-picker-toggle" aria-expanded="false" title="İkon seç">
+        <span class="icon-picker-current"><?= $selected ?></span>
+        <span class="icon-picker-caret">▼</span>
+      </button>
+      <div class="icon-picker" role="listbox" aria-label="İkon listesi">
         <?php foreach ($icons as $icon): ?>
           <button type="button"
                   class="icon-opt<?= $icon === $selected ? ' selected' : '' ?>"

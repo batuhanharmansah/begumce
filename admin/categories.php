@@ -113,7 +113,7 @@ require __DIR__ . '/includes/header.php';
   <form method="post" style="margin-top:10px;">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="create">
-    <label>İkon seç</label>
+    <label>İkon (tıkla, seç, kapanır)</label>
     <?php render_icon_picker('icon', '☕', '', 'full'); ?>
     <label>Ad</label>
     <input type="text" name="name" required placeholder="Örn. Soğuk İçecekler">
@@ -125,51 +125,54 @@ require __DIR__ . '/includes/header.php';
 
 <script>
 (function () {
+  function closeAllPickers(except) {
+    document.querySelectorAll('.icon-picker-wrap').forEach(function (wrap) {
+      if (except && wrap === except) return;
+      var grid = wrap.querySelector('.icon-picker');
+      var toggle = wrap.querySelector('.icon-picker-toggle');
+      if (grid) grid.classList.remove('is-open');
+      if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    });
+  }
+
   document.querySelectorAll('.icon-picker-wrap').forEach(function (wrap) {
     var valueInput = wrap.querySelector('.icon-picker-value');
     var grid = wrap.querySelector('.icon-picker');
     var toggle = wrap.querySelector('.icon-picker-toggle');
     var current = wrap.querySelector('.icon-picker-current');
+    if (!grid || !toggle || !valueInput) return;
 
-    if (toggle && grid) {
-      toggle.addEventListener('click', function () {
-        var open = grid.hasAttribute('hidden');
-        document.querySelectorAll('.icon-picker-wrap.compact .icon-picker').forEach(function (g) {
-          g.setAttribute('hidden', '');
-        });
-        document.querySelectorAll('.icon-picker-toggle').forEach(function (t) {
-          t.setAttribute('aria-expanded', 'false');
-        });
-        if (open) {
-          grid.removeAttribute('hidden');
-          toggle.setAttribute('aria-expanded', 'true');
-        }
-      });
-    }
+    toggle.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var willOpen = !grid.classList.contains('is-open');
+      closeAllPickers();
+      if (willOpen) {
+        grid.classList.add('is-open');
+        toggle.setAttribute('aria-expanded', 'true');
+      }
+    });
 
     wrap.querySelectorAll('.icon-opt').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
         var icon = btn.getAttribute('data-icon') || '☕';
         valueInput.value = icon;
         wrap.querySelectorAll('.icon-opt').forEach(function (b) { b.classList.remove('selected'); });
         btn.classList.add('selected');
         if (current) current.textContent = icon;
-        if (toggle && grid) {
-          grid.setAttribute('hidden', '');
-          toggle.setAttribute('aria-expanded', 'false');
-        }
+        closeAllPickers();
       });
     });
   });
 
-  document.addEventListener('click', function (e) {
-    if (e.target.closest('.icon-picker-wrap')) return;
-    document.querySelectorAll('.icon-picker-wrap.compact .icon-picker').forEach(function (g) {
-      g.setAttribute('hidden', '');
-    });
-    document.querySelectorAll('.icon-picker-toggle').forEach(function (t) {
-      t.setAttribute('aria-expanded', 'false');
-    });
+  document.addEventListener('click', function () {
+    closeAllPickers();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeAllPickers();
   });
 })();
 </script>
