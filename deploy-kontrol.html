@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Begümce — Deploy kontrol</title>
+  <style>
+    :root { --ink:#1a1510; --ok:#1b7a3c; --fail:#b00020; --line:#ddd4c4; --muted:#5c5348; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, #efe6d6, #f7f3ec 40%, #f7f3ec);
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 28px 18px 60px; }
+    h1 { font-size: 1.4rem; margin: 0 0 6px; }
+    .sub { color: var(--muted); margin: 0 0 20px; }
+    .card {
+      background: #fffdf8;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin: 0 0 14px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee7da;
+    }
+    .row:last-child { border-bottom: 0; }
+    .path { flex: 1; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; word-break: break-all; }
+    .badge {
+      flex: 0 0 auto;
+      min-width: 72px;
+      text-align: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge.ok { background: #e5f6ea; color: var(--ok); }
+    .badge.fail { background: #fde8eb; color: var(--fail); }
+    .badge.wait { background: #eee; color: #555; }
+    .summary { font-weight: 700; margin: 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    button {
+      border: 0;
+      cursor: pointer;
+      background: #1a1510;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+    img.preview, video.preview {
+      display: none;
+      width: 64px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #eee;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Begümce — Deploy kontrol</h1>
+  <p class="sub">Ana dizindeki kritik dosyaların canlıda erişilebilir olup olmadığını tarayıcıdan kontrol eder.</p>
+
+  <div class="card">
+    <p class="summary" id="summary">Kontrol bekleniyor…</p>
+    <div class="actions">
+      <button type="button" id="runBtn">Tekrar kontrol et</button>
+    </div>
+    <p class="note">İş bitince bu dosyayı silin: <code>deploy-kontrol.html</code></p>
+  </div>
+
+  <div class="card" id="list"></div>
+</main>
+
+<script>
+(function () {
+  const assets = [
+    'index.php',
+    'menu.php',
+    'assets/logo-mark.png',
+    'assets/logo-mark-hero.png',
+    'assets/giris-video.mp4',
+    'assets/favicon/site.webmanifest',
+    'assets/favicon/favicon.ico',
+    'assets/favicon/favicon-32.png',
+    'assets/gallery/icecekler.jpg',
+    'assets/gallery/tatli.jpg',
+    'assets/gallery/atistirmalik.jpg',
+    'assets/gallery/sunum.jpg',
+    'assets/disaridan/hero.jpg',
+    'assets/disaridan/logo.jpg'
+  ];
+
+  const list = document.getElementById('list');
+  const summary = document.getElementById('summary');
+  const runBtn = document.getElementById('runBtn');
+
+  function badge(state) {
+    const el = document.createElement('span');
+    el.className = 'badge ' + state;
+    el.textContent = state === 'ok' ? 'tamam' : state === 'fail' ? 'yok' : '…';
+    return el;
+  }
+
+  function checkOne(path) {
+    const row = document.createElement('div');
+    row.className = 'row';
+
+    const pathEl = document.createElement('div');
+    pathEl.className = 'path';
+    pathEl.textContent = path;
+
+    const status = badge('wait');
+    row.appendChild(status);
+    row.appendChild(pathEl);
+    list.appendChild(row);
+
+    const url = path + (path.includes('?') ? '&' : '?') + 't=' + Date.now();
+
+    return fetch(url, { method: 'GET', cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error(String(res.status));
+        status.className = 'badge ok';
+        status.textContent = 'tamam';
+        return true;
+      })
+      .catch(function () {
+        status.className = 'badge fail';
+        status.textContent = 'yok';
+        return false;
+      });
+  }
+
+  function run() {
+    list.innerHTML = '';
+    summary.textContent = 'Kontrol ediliyor…';
+    runBtn.disabled = true;
+
+    Promise.all(assets.map(checkOne)).then(function (results) {
+      const ok = results.filter(Boolean).length;
+      const fail = results.length - ok;
+      summary.textContent = ok + ' tamam · ' + fail + ' eksik / erişilemiyor';
+      summary.style.color = fail ? 'var(--fail)' : 'var(--ok)';
+      runBtn.disabled = false;
+    });
+  }
+
+  runBtn.addEventListener('click', run);
+  run();
+})();
+</script>
+</body>
+</html>

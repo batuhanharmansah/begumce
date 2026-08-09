@@ -4,14 +4,19 @@ config.php
 # Geliştirme sırasında kullanılan tek seferlik test dosyası
 db-test.php
 
+# Canlıda bir kez çalıştırıp silinecek onarıcı (public repo'ya girmesin)
+fix-izinler.php
+
 # İşletim sistemi / arşiv çöpü
 .DS_Store
 *.zip
 
 # Ham/işlenmemiş kaynak fotoğraflar (siteye eklenen işlenmiş halleri
 # assets/gallery/ ve assets/disaridan/ altında zaten var)
-assets/*.PNG
+# Not: macOS case-insensitive FS'te *.PNG, *.png'yi de yutuyordu —
+# bu yüzden logo-mark.png canlıya hiç gitmiyordu. Sadece ham kaynakları ignore et.
 assets/IMG_*.png
+assets/IMG_*.PNG
 assets/WhatsApp Image*
 assets/logo-mark-raw-2.png
 assets/logo-mark-hires-raw-2.png
