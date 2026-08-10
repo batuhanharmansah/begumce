@@ -234,20 +234,30 @@
   .m-card p{font-size:12.5px; opacity:.75; margin-top:6px; line-height:1.4;}
   .m-card .price{margin-top:14px; font-weight:700; font-size:15px;}
   .m-card.c1{background:var(--coral); color:var(--paper);}
-  .m-card.c2{background:var(--lime); color:var(--plum);}
-  .m-card.c3{background:var(--tangerine); color:var(--paper);}
-  .m-card.c4{background:var(--grape); color:var(--cream);}
+  .m-card.c2{background:var(--gold-light); color:var(--plum);}
+  .m-card.c3{background:var(--gold-deep); color:var(--cream);}
+  .m-card.c4{background:var(--plum); color:var(--gold-light);}
   .m-card.c5{background:var(--ink); color:var(--cream);}
-  .m-card.c6{background:var(--gold); color:var(--ink);}
-  .m-card.c7{background:var(--gold-light); color:var(--plum);}
-  .m-card.c8{background:#2BB673; color:#fff;}
-  .m-card.c9{background:#3D8BFF; color:#fff;}
-  .m-card.c10{background:#E85D8A; color:#fff;}
-  .m-card.c11{background:#6B3E2E; color:var(--cream);}
-  .m-card.c12{background:#A8C256; color:var(--ink);}
-  .m-card.c13{background:#F4C095; color:var(--plum);}
-  .m-card.c14{background:#5C4B8A; color:var(--cream);}
-  .m-card.c15{background:#0F766E; color:#fff;}
+
+  /* ================= MENU: KATEGORİ KARTLARI (menu.php ana görünüm) ================= */
+  .cat-back{
+    display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600;
+    color:var(--gold-deep); margin-bottom:14px; opacity:.85; transition:opacity .2s ease;
+  }
+  .cat-back:hover{opacity:1;}
+  .cat-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:14px;
+  }
+  .cat-tile{
+    display:flex; flex-direction:column; align-items:flex-start; gap:6px;
+    padding:26px 20px; border-radius:22px; background:var(--paper);
+    box-shadow:var(--shadow); border:1px solid rgba(201,162,39,.35);
+    transition:transform .25s ease, box-shadow .25s ease;
+  }
+  .cat-tile:active{transform:scale(.97);}
+  .cat-tile .cat-icon{font-size:32px;}
+  .cat-tile h3{font-family:'Fraunces',serif; font-weight:700; font-size:18px; margin-top:4px;}
+  .cat-tile .cat-count{font-size:12px; color:rgba(33,16,22,.55); font-weight:600;}
 
   /* ================= GALLERY / MOOD BOARD ================= */
   .gallery-note{
@@ -322,13 +332,7 @@
   footer .socials a{
     width:38px; height:38px; border-radius:50%; border:1px solid rgba(251,241,226,.25);
     display:flex; align-items:center; justify-content:center; font-size:15px;
-    color:var(--cream);
   }
-  footer .socials a svg{width:18px; height:18px; display:block; fill:currentColor;}
-  footer .socials a:hover{background:rgba(251,241,226,.1); border-color:rgba(251,241,226,.45);}
-  footer .credit{margin-top:22px; font-size:11.5px; color:rgba(251,241,226,.45);}
-  footer .credit a{color:rgba(251,241,226,.7); text-decoration:underline; text-underline-offset:2px;}
-  footer .credit a:hover{color:var(--cream);}
 
   /* ================= BOTTOM NAV (mobile app feel) ================= */
   .tabbar{
@@ -369,6 +373,7 @@
     .hero{padding:0 8vw;}
     .page-intro{padding:170px 8vw 50px;}
     .swatch-grid{grid-template-columns:repeat(4,1fr);}
+    .cat-grid{grid-template-columns:repeat(3,1fr);}
     .menu-scroll{overflow-x:visible; flex-wrap:wrap; margin:0; padding:0;}
     .m-card{width:220px;}
     .loc-grid{flex-direction:row;}

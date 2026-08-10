@@ -2,6 +2,10 @@
 /**
  * Begümce — Menü sayfası (saf PHP, framework yok)
  *
+ * İki görünümü var:
+ *  1) menu.php               -> sadece kategori kartları (varsayılan)
+ *  2) menu.php?kategori=ID   -> o kategorideki ürünler, aynı sayfa/tasarım
+ *
  * Menü verisi (kategoriler/ürünler/fiyatlar/fotoğraflar) veritabanından
  * geliyor — /admin panelinden yönetiliyor. DB henüz kurulmadıysa aşağıdaki
  * örnek menüyle (fallback) sayfa yine de boş görünmez.
@@ -29,6 +33,7 @@ try {
         $items = $stmt->fetchAll();
         if ($items) {
             $menu[] = [
+                'id'       => (int) $cat['id'],
                 'icon'     => $cat['icon'],
                 'category' => $cat['name'],
                 'items'    => $items,
@@ -42,7 +47,7 @@ try {
 if (!$menu) {
     $menu = [
         [
-            'icon' => '☕', 'category' => 'Kahve',
+            'id' => 1, 'icon' => '☕', 'category' => 'Kahve',
             'items' => [
                 ['name' => 'Karamelli Krema', 'description' => 'Tuzlu karamel, çift shot espresso', 'price' => null, 'photo' => null, 'glyph' => '🍮', 'card_color' => 'c1'],
                 ['name' => 'Fındıklı Flat White', 'description' => 'Ev yapımı fındık sütü', 'price' => null, 'photo' => null, 'glyph' => '🌰', 'card_color' => 'c5'],
@@ -50,7 +55,7 @@ if (!$menu) {
             ],
         ],
         [
-            'icon' => '🍰', 'category' => 'Tatlı',
+            'id' => 2, 'icon' => '🍰', 'category' => 'Tatlı',
             'items' => [
                 ['name' => 'Limonlu Bazlama Kek', 'description' => 'Ekşimsi, hafif', 'price' => null, 'photo' => null, 'glyph' => '🍋', 'card_color' => 'c2'],
                 ['name' => 'Deniz Tuzlu Brownie', 'description' => '%70 bitter çikolata', 'price' => null, 'photo' => null, 'glyph' => '🍫', 'card_color' => 'c4'],
@@ -58,7 +63,7 @@ if (!$menu) {
             ],
         ],
         [
-            'icon' => '🥐', 'category' => 'Atıştırmalık',
+            'id' => 3, 'icon' => '🥐', 'category' => 'Atıştırmalık',
             'items' => [
                 ['name' => 'Avokadolu Tost', 'description' => 'Ekşi mayalı ekmek', 'price' => null, 'photo' => null, 'glyph' => '🥑', 'card_color' => 'c3'],
                 ['name' => 'Peynir Tabağı', 'description' => '3 çeşit, reçel eşliğinde', 'price' => null, 'photo' => null, 'glyph' => '🧀', 'card_color' => 'c5'],
@@ -66,6 +71,15 @@ if (!$menu) {
             ],
         ],
     ];
+}
+
+// Seçili kategori var mı? (?kategori=ID) — yoksa/eşleşmezse kategori listesine düşer.
+$selectedId  = isset($_GET['kategori']) ? (int) $_GET['kategori'] : null;
+$selectedCat = null;
+if ($selectedId !== null) {
+    foreach ($menu as $cat) {
+        if ($cat['id'] === $selectedId) { $selectedCat = $cat; break; }
+    }
 }
 
 $phone   = $settings['phone']     ?? '';
@@ -78,25 +92,32 @@ $ogScheme  = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https
 $ogHost    = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $ogBaseUrl = $ogScheme . '://' . $ogHost;
 $ogImage   = $ogBaseUrl . '/assets/gallery/sunum.jpg';
+
+$pageTitle = $selectedCat
+    ? htmlspecialchars($selectedCat['category']) . ' — Begümce Menü'
+    : "Menü — Begümce | Zanaatkâr Kahve &amp; Tatlı";
+$pageDesc = $selectedCat
+    ? 'Begümce menüsünde ' . htmlspecialchars($selectedCat['category']) . ' kategorisindeki lezzetler.'
+    : 'Begümce menüsü: özenle kavrulmuş kahveler, elde hazırlanan tatlılar ve atıştırmalıklar.';
 ?>
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Menü — Begümce | Zanaatkâr Kahve &amp; Tatlı</title>
-<meta name="description" content="Begümce menüsü: özenle kavrulmuş kahveler, elde hazırlanan tatlılar ve atıştırmalıklar.">
+<title><?= $pageTitle ?></title>
+<meta name="description" content="<?= $pageDesc ?>">
 <meta name="theme-color" content="#3A0F2E">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Begümce">
-<meta property="og:title" content="Menü — Begümce | Zanaatkâr Kahve &amp; Tatlı">
-<meta property="og:description" content="Özenle kavrulmuş kahveler, elde hazırlanan tatlılar ve atıştırmalıklar.">
+<meta property="og:title" content="<?= $pageTitle ?>">
+<meta property="og:description" content="<?= $pageDesc ?>">
 <meta property="og:image" content="<?= htmlspecialchars($ogImage) ?>">
-<meta property="og:url" content="<?= htmlspecialchars($ogBaseUrl) ?>/menu">
+<meta property="og:url" content="<?= htmlspecialchars($ogBaseUrl) ?>/menu.php<?= $selectedCat ? '?kategori=' . $selectedCat['id'] : '' ?>">
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Menü — Begümce | Zanaatkâr Kahve &amp; Tatlı">
-<meta name="twitter:description" content="Özenle kavrulmuş kahveler, elde hazırlanan tatlılar ve atıştırmalıklar.">
+<meta name="twitter:title" content="<?= $pageTitle ?>">
+<meta name="twitter:description" content="<?= $pageDesc ?>">
 <meta name="twitter:image" content="<?= htmlspecialchars($ogImage) ?>">
 <link rel="icon" href="assets/favicon/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon/favicon-32.png">
@@ -118,74 +139,98 @@ $ogImage   = $ogBaseUrl . '/assets/gallery/sunum.jpg';
 <!-- ============ HEADER ============ -->
 <header id="siteHeader" class="solid">
   <div class="header-left">
-    <a href="/" class="logo">Begümce<img src="assets/logo-mark.png" alt="Begümce leopar amblemi" width="260" height="273"></a>
+    <a href="index.php" class="logo">Begümce<img src="assets/logo-mark.png" alt="Begümce leopar amblemi" width="260" height="273"></a>
     <nav class="desktop-nav">
-      <a href="/#konsept">Konsept</a>
-      <a href="/#galeri">Galeri</a>
-      <a href="/#disaridan">Dışarıdan</a>
-      <a href="/#konum">Konum</a>
+      <a href="index.php#konsept">Konsept</a>
+      <a href="index.php#galeri">Galeri</a>
+      <a href="index.php#disaridan">Dışarıdan</a>
+      <a href="index.php#konum">Konum</a>
     </nav>
   </div>
-  <a href="/" class="menu-btn">Ana Sayfa</a>
+  <a href="index.php" class="menu-btn">Ana Sayfa</a>
 </header>
 
-<!-- ============ MİNİ HERO ============ -->
-<section class="page-intro">
-  <div class="blob b1"></div>
-  <div class="blob b2"></div>
-  <span class="kicker">Menü</span>
-  <h2 class="section-title reveal">İmza <em>lezzetler</em>.</h2>
-  <p class="section-lede reveal">Zanaatkâr elinden çıkan, özenle seçilmiş bir seçki aşağıda.</p>
-  <?php require __DIR__ . '/partials/ornament.php'; ?>
-</section>
+<?php if ($selectedCat): ?>
 
-<!-- ============ MENÜ (verisi $menu dizisinden geliyor) ============ -->
-<section id="menu">
-  <?php foreach ($menu as $cat): ?>
-  <div class="menu-cat reveal">
-    <h3><?= $cat['icon'] ?> <?= htmlspecialchars($cat['category']) ?></h3>
-    <div class="menu-scroll">
-      <?php foreach ($cat['items'] as $i => $item): ?>
-      <div class="m-card <?= htmlspecialchars($item['card_color'] ?? 'c1') ?>">
-        <div>
-          <?php if (!empty($item['photo'])): ?>
-            <div class="thumb" style="background-image:url('uploads/products/<?= htmlspecialchars($item['photo']) ?>')"></div>
-          <?php else: ?>
-            <div class="glyph"><?= $item['glyph'] ?></div>
+  <!-- ============ MİNİ HERO (seçili kategori) ============ -->
+  <section class="page-intro">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <a href="menu.php" class="cat-back reveal">← Tüm Kategoriler</a>
+    <span class="kicker"><?= $selectedCat['icon'] ?> Menü</span>
+    <h2 class="section-title reveal"><?= htmlspecialchars($selectedCat['category']) ?></h2>
+    <p class="section-lede reveal">Bu kategorideki seçkimiz aşağıda.</p>
+    <?php require __DIR__ . '/partials/ornament.php'; ?>
+  </section>
+
+  <!-- ============ KATEGORİ ÜRÜNLERİ ============ -->
+  <section id="menu">
+    <div class="menu-cat reveal">
+      <div class="menu-scroll">
+        <?php foreach ($selectedCat['items'] as $item): ?>
+        <div class="m-card <?= htmlspecialchars($item['card_color'] ?? 'c1') ?>">
+          <div>
+            <?php if (!empty($item['photo'])): ?>
+              <div class="thumb" style="background-image:url('uploads/products/<?= htmlspecialchars($item['photo']) ?>')"></div>
+            <?php else: ?>
+              <div class="glyph"><?= $item['glyph'] ?></div>
+            <?php endif; ?>
+            <h4><?= htmlspecialchars($item['name']) ?></h4>
+            <p><?= htmlspecialchars($item['description'] ?? '') ?></p>
+          </div>
+          <?php $priceText = fiyat($item['price']); ?>
+          <?php if ($priceText !== null): ?>
+          <div class="price"><?= $priceText ?></div>
           <?php endif; ?>
-          <h4><?= htmlspecialchars($item['name']) ?></h4>
-          <p><?= htmlspecialchars($item['description'] ?? '') ?></p>
         </div>
-        <?php $priceText = fiyat($item['price']); ?>
-        <?php if ($priceText !== null): ?>
-        <div class="price"><?= $priceText ?></div>
-        <?php endif; ?>
+        <?php endforeach; ?>
       </div>
+    </div>
+  </section>
+
+<?php else: ?>
+
+  <!-- ============ MİNİ HERO (kategori listesi) ============ -->
+  <section class="page-intro">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <span class="kicker">Menü</span>
+    <h2 class="section-title reveal">İmza <em>lezzetler</em>.</h2>
+    <p class="section-lede reveal">Bir kategori seç, o kategorideki seçkiyi gör.</p>
+    <?php require __DIR__ . '/partials/ornament.php'; ?>
+  </section>
+
+  <!-- ============ KATEGORİLER ============ -->
+  <section id="menu">
+    <div class="cat-grid reveal">
+      <?php foreach ($menu as $cat): ?>
+      <a class="cat-tile" href="menu.php?kategori=<?= $cat['id'] ?>">
+        <span class="cat-icon"><?= $cat['icon'] ?></span>
+        <h3><?= htmlspecialchars($cat['category']) ?></h3>
+        <span class="cat-count"><?= count($cat['items']) ?> ürün</span>
+      </a>
       <?php endforeach; ?>
     </div>
-  </div>
-  <?php endforeach; ?>
-</section>
+  </section>
+
+<?php endif; ?>
 
 <!-- ============ FOOTER ============ -->
 <footer id="iletisim">
   <div class="word">Begümce</div>
   <p>© 2026 Begümce · Niğde'de zanaatkâr kahve ve tatlının adresi</p>
   <div class="socials">
-    <a href="<?= $insta !== '' ? 'https://instagram.com/' . rawurlencode($insta) : '#' ?>" aria-label="Instagram" title="Instagram">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
-    </a>
+    <a href="<?= $insta !== '' ? 'https://instagram.com/' . rawurlencode($insta) : '#' ?>" aria-label="Instagram">IG</a>
     <a href="<?= htmlspecialchars($mapsUrl) ?>" aria-label="Konum">📍</a>
     <a href="<?= $phone !== '' ? 'tel:' . preg_replace('/\s+/', '', $phone) : '#' ?>" aria-label="Telefon">☎</a>
   </div>
-  <p class="credit"><a href="https://harmansahyazilim.com" target="_blank" rel="noopener noreferrer">Harmanşah Yazılım</a> tarafından yapılmıştır</p>
 </footer>
 
 <!-- ============ BOTTOM TABBAR (mobile) ============ -->
 <nav class="tabbar" id="tabbar">
-  <a href="/#anasayfa"><span class="ic">🏠</span>Ana Sayfa</a>
-  <a href="/menu" class="active"><span class="ic">☕</span>Menü</a>
-  <a href="/#konum"><span class="ic">📍</span>Konum</a>
+  <a href="index.php#anasayfa"><span class="ic">🏠</span>Ana Sayfa</a>
+  <a href="menu.php" class="active"><span class="ic">☕</span>Menü</a>
+  <a href="index.php#konum"><span class="ic">📍</span>Konum</a>
 </nav>
 
 <!-- ============ SAĞ ALT: KONUM / TELEFON / WHATSAPP (her zaman sabit) ============ -->

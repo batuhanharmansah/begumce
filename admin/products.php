@@ -2,41 +2,7 @@
 require_once __DIR__ . '/includes/auth.php';
 require_login();
 
-$colors = [
-    'c1'  => 'Mercan',
-    'c2'  => 'Limon',
-    'c3'  => 'Turuncu',
-    'c4'  => 'Üzüm',
-    'c5'  => 'Mürekkep',
-    'c6'  => 'Altın',
-    'c7'  => 'Krem',
-    'c8'  => 'Nane',
-    'c9'  => 'Gök',
-    'c10' => 'Gül',
-    'c11' => 'Kahve',
-    'c12' => 'Fıstık',
-    'c13' => 'Şeftali',
-    'c14' => 'Lavanta',
-    'c15' => 'Zümrüt',
-];
-
-$colorHex = [
-    'c1'  => '#FF4D75',
-    'c2'  => '#D8F23C',
-    'c3'  => '#FF7A3D',
-    'c4'  => '#7B2D8E',
-    'c5'  => '#211016',
-    'c6'  => '#C9A227',
-    'c7'  => '#F1D48C',
-    'c8'  => '#2BB673',
-    'c9'  => '#3D8BFF',
-    'c10' => '#E85D8A',
-    'c11' => '#6B3E2E',
-    'c12' => '#A8C256',
-    'c13' => '#F4C095',
-    'c14' => '#5C4B8A',
-    'c15' => '#0F766E',
-];
+$colors = ['c1' => 'Mercan', 'c2' => 'Limon', 'c3' => 'Tarçın', 'c4' => 'Üzüm', 'c5' => 'Mürekkep'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -108,6 +74,7 @@ $dbError = null;
 $categories = [];
 $products = [];
 $editing = null;
+$catFilter = isset($_GET['cat']) ? (int) $_GET['cat'] : 0; // 0 = Tümü
 
 try {
     $categories = db()->query('SELECT id, name FROM categories ORDER BY sort_order, id')->fetchAll();
@@ -124,11 +91,22 @@ try {
     }
 
     if ($editing === null) {
-        $products = db()->query('
-            SELECT p.*, c.name AS category_name
-            FROM products p JOIN categories c ON c.id = p.category_id
-            ORDER BY c.sort_order, p.sort_order, p.id
-        ')->fetchAll();
+        if ($catFilter > 0) {
+            $stmt = db()->prepare('
+                SELECT p.*, c.name AS category_name
+                FROM products p JOIN categories c ON c.id = p.category_id
+                WHERE p.category_id = ?
+                ORDER BY c.sort_order, p.sort_order, p.id
+            ');
+            $stmt->execute([$catFilter]);
+            $products = $stmt->fetchAll();
+        } else {
+            $products = db()->query('
+                SELECT p.*, c.name AS category_name
+                FROM products p JOIN categories c ON c.id = p.category_id
+                ORDER BY c.sort_order, p.sort_order, p.id
+            ')->fetchAll();
+        }
     }
 } catch (Throwable $e) {
     $dbError = 'Veritabanına bağlanılamadı. config.php içindeki bilgileri kontrol et.';
@@ -184,8 +162,9 @@ require __DIR__ . '/includes/header.php';
 
       <label>Kart rengi</label>
       <div class="swatches">
+        <?php $swMap = ['c1'=>'#FF4D75','c2'=>'#D8F23C','c3'=>'#FF7A3D','c4'=>'#7B2D8E','c5'=>'#211016']; ?>
         <?php foreach ($colors as $key => $label): ?>
-          <label class="swatch-opt <?= $editing['card_color'] === $key ? 'checked' : '' ?>" style="background:<?= htmlspecialchars($colorHex[$key]) ?>" title="<?= htmlspecialchars($label) ?>">
+          <label class="swatch-opt <?= $editing['card_color'] === $key ? 'checked' : '' ?>" style="background:<?= $swMap[$key] ?>" title="<?= htmlspecialchars($label) ?>">
             <input type="radio" name="card_color" value="<?= $key ?>" <?= $editing['card_color'] === $key ? 'checked' : '' ?>
               onclick="document.querySelectorAll('.swatch-opt').forEach(function(el){el.classList.remove('checked')}); this.parentElement.classList.add('checked');">
           </label>
@@ -219,6 +198,15 @@ require __DIR__ . '/includes/header.php';
 <?php else: ?>
 
   <a class="btn" href="products.php?new=1" style="margin-bottom:18px; display:inline-flex;">+ Yeni ürün</a>
+
+  <?php if ($categories): ?>
+  <div class="filter-row">
+    <a class="filter-pill <?= $catFilter === 0 ? 'active' : '' ?>" href="products.php">Tümü</a>
+    <?php foreach ($categories as $c): ?>
+      <a class="filter-pill <?= $catFilter === (int) $c['id'] ? 'active' : '' ?>" href="products.php?cat=<?= (int) $c['id'] ?>"><?= htmlspecialchars($c['name']) ?></a>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
 
   <?php foreach ($products as $p): $fid = 'p' . (int)$p['id']; ?>
   <form id="del-<?= $fid ?>" method="post" action="products.php" onsubmit="return confirm('Bu ürünü silmek istediğine emin misin?');">
