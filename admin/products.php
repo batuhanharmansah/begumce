@@ -241,7 +241,18 @@ require __DIR__ . '/includes/header.php';
       <label>Emoji (fotoğraf yoksa kart üzerinde gösterilir)</label>
       <input type="text" name="glyph" maxlength="8" value="<?= htmlspecialchars($editing['glyph']) ?>">
 
-      <label>Kart rengi</label>
+      <label>Fotoğraf (JPG/PNG/WEBP, opsiyonel)</label>
+      <?php if (!empty($editing['photo'])): ?>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+          <img src="../uploads/products/<?= htmlspecialchars($editing['photo']) ?>" class="thumb-sm" alt="" id="existingPhotoThumb">
+          <label style="display:inline-flex; align-items:center; gap:6px; font-weight:500; font-size:13px;">
+            <input type="checkbox" name="remove_photo" value="1" style="width:auto;" id="removePhotoChk"> Fotoğrafı kaldır
+          </label>
+        </div>
+      <?php endif; ?>
+      <input type="file" name="photo" id="photoInput" accept="image/jpeg,image/png,image/webp">
+
+      <label>Kart rengi &amp; önizleme</label>
       <div class="swatches" id="cardColorSwatches">
         <?php foreach ($colors as $key => $label): ?>
           <label class="swatch-opt <?= $editing['card_color'] === $key ? 'checked' : '' ?>" style="background:<?= htmlspecialchars($colorHex[$key]) ?>" title="<?= htmlspecialchars($label) ?>">
@@ -249,11 +260,16 @@ require __DIR__ . '/includes/header.php';
           </label>
         <?php endforeach; ?>
       </div>
+      <?php
+        $hasExistingPhoto = !empty($editing['photo']);
+        $previewPhotoUrl = $hasExistingPhoto ? '../uploads/products/' . $editing['photo'] : '';
+      ?>
       <div class="card-preview m-card <?= htmlspecialchars($editing['card_color'] ?: 'c1') ?>" id="cardPreview" aria-hidden="true">
         <div>
-          <div class="glyph" id="cardPreviewGlyph"><?= htmlspecialchars($editing['glyph'] ?: '☕') ?></div>
+          <div class="thumb" id="cardPreviewThumb"<?= $hasExistingPhoto ? ' style="background-image:url(\'' . htmlspecialchars($previewPhotoUrl, ENT_QUOTES, 'UTF-8') . '\')"' : ' hidden' ?>></div>
+          <div class="glyph" id="cardPreviewGlyph"<?= $hasExistingPhoto ? ' hidden' : '' ?>><?= htmlspecialchars($editing['glyph'] ?: '☕') ?></div>
           <h4 id="cardPreviewName"><?= htmlspecialchars($editing['name'] !== '' ? $editing['name'] : 'Örnek ürün') ?></h4>
-          <p>Seçtiğin renk menüde böyle görünür</p>
+          <p id="cardPreviewNote"><?= $hasExistingPhoto ? 'Fotoğraflı kart önizlemesi' : 'Seçtiğin renk menüde böyle görünür' ?></p>
         </div>
       </div>
       <style>
@@ -261,6 +277,10 @@ require __DIR__ . '/includes/header.php';
           margin-top:14px; width:190px; min-height:160px; border-radius:18px; padding:16px;
           box-shadow:0 12px 28px rgba(33,16,22,.18); border:1px solid rgba(201,162,39,.35);
           display:flex; flex-direction:column; justify-content:space-between;
+        }
+        .card-preview .thumb{
+          width:100%; aspect-ratio:1/1; border-radius:12px;
+          background-size:cover; background-position:center; background-color:rgba(0,0,0,.08);
         }
         .card-preview .glyph{font-size:28px;}
         .card-preview h4{font-family:Georgia,serif; font-size:17px; margin:10px 0 0; font-weight:700;}
@@ -287,9 +307,30 @@ require __DIR__ . '/includes/header.php';
         var preview = document.getElementById('cardPreview');
         var nameInput = document.querySelector('input[name="name"]');
         var glyphInput = document.querySelector('input[name="glyph"]');
+        var photoInput = document.getElementById('photoInput');
+        var removeChk = document.getElementById('removePhotoChk');
         var previewName = document.getElementById('cardPreviewName');
         var previewGlyph = document.getElementById('cardPreviewGlyph');
+        var previewThumb = document.getElementById('cardPreviewThumb');
+        var previewNote = document.getElementById('cardPreviewNote');
+        var existingUrl = <?= json_encode($previewPhotoUrl, JSON_UNESCAPED_SLASHES) ?>;
+        var objectUrl = null;
         if (!box || !preview) return;
+
+        function showPhoto(url){
+          if (!previewThumb || !previewGlyph) return;
+          if (url) {
+            previewThumb.style.backgroundImage = 'url(' + JSON.stringify(url) + ')';
+            previewThumb.hidden = false;
+            previewGlyph.hidden = true;
+            if (previewNote) previewNote.textContent = 'Fotoğraflı kart önizlemesi';
+          } else {
+            previewThumb.style.backgroundImage = '';
+            previewThumb.hidden = true;
+            previewGlyph.hidden = false;
+            if (previewNote) previewNote.textContent = 'Seçtiğin renk menüde böyle görünür';
+          }
+        }
 
         function setColor(key){
           box.querySelectorAll('.swatch-opt').forEach(function(el){ el.classList.remove('checked'); });
@@ -322,19 +363,42 @@ require __DIR__ . '/includes/header.php';
             previewGlyph.textContent = glyphInput.value.trim() || '☕';
           });
         }
+
+        if (photoInput) {
+          photoInput.addEventListener('change', function(){
+            if (objectUrl) {
+              URL.revokeObjectURL(objectUrl);
+              objectUrl = null;
+            }
+            var file = photoInput.files && photoInput.files[0];
+            if (file) {
+              if (removeChk) removeChk.checked = false;
+              objectUrl = URL.createObjectURL(file);
+              showPhoto(objectUrl);
+            } else if (removeChk && removeChk.checked) {
+              showPhoto('');
+            } else {
+              showPhoto(existingUrl || '');
+            }
+          });
+        }
+
+        if (removeChk) {
+          removeChk.addEventListener('change', function(){
+            if (removeChk.checked) {
+              if (photoInput) photoInput.value = '';
+              if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+              }
+              showPhoto('');
+            } else {
+              showPhoto(existingUrl || '');
+            }
+          });
+        }
       })();
       </script>
-
-      <label>Fotoğraf (JPG/PNG/WEBP, opsiyonel)</label>
-      <?php if (!empty($editing['photo'])): ?>
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
-          <img src="../uploads/products/<?= htmlspecialchars($editing['photo']) ?>" class="thumb-sm" alt="">
-          <label style="display:inline-flex; align-items:center; gap:6px; font-weight:500; font-size:13px;">
-            <input type="checkbox" name="remove_photo" value="1" style="width:auto;"> Fotoğrafı kaldır
-          </label>
-        </div>
-      <?php endif; ?>
-      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
 
       <label style="display:flex; align-items:center; gap:8px; margin-top:16px;">
         <input type="checkbox" name="is_active" value="1" style="width:auto;" <?= $editing['is_active'] ? 'checked' : '' ?>>
