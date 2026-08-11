@@ -2,24 +2,96 @@
 require_once __DIR__ . '/includes/auth.php';
 require_login();
 
-$colors = ['c1' => 'Mercan', 'c2' => 'Limon', 'c3' => 'Tarçın', 'c4' => 'Üzüm', 'c5' => 'Mürekkep'];
+$colors = [
+    'c1'  => 'Mercan',
+    'c2'  => 'Limon',
+    'c3'  => 'Turuncu',
+    'c4'  => 'Üzüm',
+    'c5'  => 'Mürekkep',
+    'c6'  => 'Altın',
+    'c7'  => 'Krem',
+    'c8'  => 'Nane',
+    'c9'  => 'Gök',
+    'c10' => 'Gül',
+    'c11' => 'Kahve',
+    'c12' => 'Fıstık',
+    'c13' => 'Şeftali',
+    'c14' => 'Lavanta',
+    'c15' => 'Zümrüt',
+];
+
+$colorHex = [
+    'c1'  => '#FF4D75',
+    'c2'  => '#D8F23C',
+    'c3'  => '#FF7A3D',
+    'c4'  => '#7B2D8E',
+    'c5'  => '#211016',
+    'c6'  => '#C9A227',
+    'c7'  => '#F1D48C',
+    'c8'  => '#2BB673',
+    'c9'  => '#3D8BFF',
+    'c10' => '#E85D8A',
+    'c11' => '#6B3E2E',
+    'c12' => '#A8C256',
+    'c13' => '#F4C095',
+    'c14' => '#5C4B8A',
+    'c15' => '#0F766E',
+];
+
+function products_redirect(?int $catFilter = null): void
+{
+    $cat = $catFilter;
+    if ($cat === null && isset($_POST['return_cat'])) {
+        $cat = (int) $_POST['return_cat'];
+    }
+    if ($cat === null && isset($_GET['cat'])) {
+        $cat = (int) $_GET['cat'];
+    }
+    $url = 'products.php';
+    if ($cat && $cat > 0) {
+        $url .= '?cat=' . $cat;
+    }
+    header('Location: ' . $url);
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = $_POST['action'] ?? '';
+    $returnCat = isset($_POST['return_cat']) ? (int) $_POST['return_cat'] : 0;
 
     try {
         if ($action === 'delete') {
             $id = (int) $_POST['id'];
-            $stmt = db()->prepare('SELECT photo FROM products WHERE id = ?');
+            $stmt = db()->prepare('SELECT photo, category_id FROM products WHERE id = ?');
             $stmt->execute([$id]);
             if ($row = $stmt->fetch()) {
                 if (!empty($row['photo'])) {
                     @unlink(__DIR__ . '/../uploads/products/' . $row['photo']);
                 }
+                if (!$returnCat) {
+                    $returnCat = (int) $row['category_id'];
+                }
                 db()->prepare('DELETE FROM products WHERE id = ?')->execute([$id]);
                 set_flash('ok', 'Ürün silindi.');
             }
+        } elseif ($action === 'reorder') {
+            $order = $_POST['order'] ?? [];
+            $categoryId = (int) ($_POST['category_id'] ?? 0);
+            if (!is_array($order) || !$order || $categoryId <= 0) {
+                throw new RuntimeException('Sıralama verisi eksik. Bir kategori seçip tekrar dene.');
+            }
+            $stmt = db()->prepare('UPDATE products SET sort_order = ? WHERE id = ? AND category_id = ?');
+            $pos = 1;
+            foreach ($order as $rawId) {
+                $id = (int) $rawId;
+                if ($id > 0) {
+                    $stmt->execute([$pos, $id, $categoryId]);
+                    $pos++;
+                }
+            }
+            $returnCat = $categoryId;
+            set_flash('ok', 'Ürün sıralaması kaydedildi. Müşteriler menüde bu sırayı görür.');
         } elseif ($action === 'save') {
             $id          = (int) ($_POST['id'] ?? 0);
             $categoryId  = (int) ($_POST['category_id'] ?? 0);
@@ -29,7 +101,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $price       = $priceRaw === '' ? null : (float) str_replace(',', '.', $priceRaw);
             $glyph       = trim($_POST['glyph'] ?? '☕') ?: '☕';
             $cardColor   = in_array($_POST['card_color'] ?? '', array_keys($colors), true) ? $_POST['card_color'] : 'c1';
-            $sortOrder   = (int) ($_POST['sort_order'] ?? 0);
             $isActive    = isset($_POST['is_active']) ? 1 : 0;
 
             if ($name === '' || $categoryId <= 0) {
@@ -40,11 +111,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $removePhoto = !empty($_POST['remove_photo']);
 
             if ($id > 0) {
-                // mevcut fotoğrafı gerektiğinde koru / değiştir / kaldır
-                $stmt = db()->prepare('SELECT photo FROM products WHERE id = ?');
+                $stmt = db()->prepare('SELECT photo, sort_order FROM products WHERE id = ?');
                 $stmt->execute([$id]);
                 $existing = $stmt->fetch();
                 $photo = $existing['photo'] ?? null;
+                $sortOrder = (int) ($existing['sort_order'] ?? 0);
 
                 if ($newPhoto) {
                     if ($photo) @unlink(__DIR__ . '/../uploads/products/' . $photo);
@@ -58,16 +129,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->execute([$categoryId, $name, $description, $price, $photo, $glyph, $cardColor, $sortOrder, $isActive, $id]);
                 set_flash('ok', 'Ürün güncellendi.');
             } else {
+                $stmt = db()->prepare('SELECT COALESCE(MAX(sort_order), 0) FROM products WHERE category_id = ?');
+                $stmt->execute([$categoryId]);
+                $sortOrder = (int) $stmt->fetchColumn() + 1;
+
                 $stmt = db()->prepare('INSERT INTO products (category_id, name, description, price, photo, glyph, card_color, sort_order, is_active) VALUES (?,?,?,?,?,?,?,?,?)');
                 $stmt->execute([$categoryId, $name, $description, $price, $newPhoto, $glyph, $cardColor, $sortOrder, $isActive]);
                 set_flash('ok', 'Ürün eklendi.');
             }
+            $returnCat = $categoryId;
         }
     } catch (Throwable $e) {
         set_flash('err', 'İşlem başarısız: ' . $e->getMessage());
     }
-    header('Location: products.php');
-    exit;
+    products_redirect($returnCat > 0 ? $returnCat : null);
 }
 
 $dbError = null;
@@ -75,6 +150,7 @@ $categories = [];
 $products = [];
 $editing = null;
 $catFilter = isset($_GET['cat']) ? (int) $_GET['cat'] : 0; // 0 = Tümü
+$canReorder = $catFilter > 0;
 
 try {
     $categories = db()->query('SELECT id, name FROM categories ORDER BY sort_order, id')->fetchAll();
@@ -84,8 +160,9 @@ try {
         $stmt->execute([(int) $_GET['edit']]);
         $editing = $stmt->fetch() ?: null;
     } elseif (isset($_GET['new'])) {
+        $defaultCat = $catFilter > 0 ? $catFilter : ((int) ($categories[0]['id'] ?? 0));
         $editing = [
-            'id' => 0, 'category_id' => $categories[0]['id'] ?? 0, 'name' => '', 'description' => '',
+            'id' => 0, 'category_id' => $defaultCat, 'name' => '', 'description' => '',
             'price' => '', 'photo' => null, 'glyph' => '☕', 'card_color' => 'c1', 'sort_order' => 0, 'is_active' => 1,
         ];
     }
@@ -96,7 +173,7 @@ try {
                 SELECT p.*, c.name AS category_name
                 FROM products p JOIN categories c ON c.id = p.category_id
                 WHERE p.category_id = ?
-                ORDER BY c.sort_order, p.sort_order, p.id
+                ORDER BY p.sort_order, p.id
             ');
             $stmt->execute([$catFilter]);
             $products = $stmt->fetchAll();
@@ -112,17 +189,28 @@ try {
     $dbError = 'Veritabanına bağlanılamadı. config.php içindeki bilgileri kontrol et.';
 }
 
+$filterName = '';
+if ($catFilter > 0) {
+    foreach ($categories as $c) {
+        if ((int) $c['id'] === $catFilter) {
+            $filterName = $c['name'];
+            break;
+        }
+    }
+}
+
 $pageTitle = 'Ürünler';
 $activeNav = 'products';
 require __DIR__ . '/includes/header.php';
 ?>
-<h1>Ürünler</h1>
 
 <?php if ($dbError): ?>
+  <h1>Ürünler</h1>
   <div class="card"><?= htmlspecialchars($dbError) ?></div>
 
 <?php elseif ($editing !== null): ?>
 
+  <h1>Ürünler</h1>
   <?php if (empty($categories)): ?>
     <div class="card">Önce en az bir <a href="categories.php" style="color:var(--coral); font-weight:700;">kategori</a> oluşturman gerekiyor.</div>
   <?php else: ?>
@@ -132,6 +220,7 @@ require __DIR__ . '/includes/header.php';
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="save">
       <input type="hidden" name="id" value="<?= (int) $editing['id'] ?>">
+      <input type="hidden" name="return_cat" value="<?= (int) ($catFilter ?: $editing['category_id']) ?>">
 
       <label>Kategori</label>
       <select name="category_id" required>
@@ -146,25 +235,16 @@ require __DIR__ . '/includes/header.php';
       <label>Açıklama</label>
       <textarea name="description"><?= htmlspecialchars($editing['description']) ?></textarea>
 
-      <div class="row">
-        <div>
-          <label>Fiyat (₺, boş bırakılabilir)</label>
-          <input type="text" name="price" value="<?= $editing['price'] !== null && $editing['price'] !== '' ? htmlspecialchars((string)$editing['price']) : '' ?>" placeholder="örn. 145">
-        </div>
-        <div>
-          <label>Sıra</label>
-          <input type="number" name="sort_order" value="<?= (int) $editing['sort_order'] ?>">
-        </div>
-      </div>
+      <label>Fiyat (₺, boş bırakılabilir)</label>
+      <input type="text" name="price" value="<?= $editing['price'] !== null && $editing['price'] !== '' ? htmlspecialchars((string)$editing['price']) : '' ?>" placeholder="örn. 145">
 
       <label>Emoji (fotoğraf yoksa kart üzerinde gösterilir)</label>
-      <input type="text" name="glyph" maxlength="4" value="<?= htmlspecialchars($editing['glyph']) ?>">
+      <input type="text" name="glyph" maxlength="8" value="<?= htmlspecialchars($editing['glyph']) ?>">
 
       <label>Kart rengi</label>
       <div class="swatches">
-        <?php $swMap = ['c1'=>'#FF4D75','c2'=>'#D8F23C','c3'=>'#FF7A3D','c4'=>'#7B2D8E','c5'=>'#211016']; ?>
         <?php foreach ($colors as $key => $label): ?>
-          <label class="swatch-opt <?= $editing['card_color'] === $key ? 'checked' : '' ?>" style="background:<?= $swMap[$key] ?>" title="<?= htmlspecialchars($label) ?>">
+          <label class="swatch-opt <?= $editing['card_color'] === $key ? 'checked' : '' ?>" style="background:<?= htmlspecialchars($colorHex[$key]) ?>" title="<?= htmlspecialchars($label) ?>">
             <input type="radio" name="card_color" value="<?= $key ?>" <?= $editing['card_color'] === $key ? 'checked' : '' ?>
               onclick="document.querySelectorAll('.swatch-opt').forEach(function(el){el.classList.remove('checked')}); this.parentElement.classList.add('checked');">
           </label>
@@ -189,7 +269,7 @@ require __DIR__ . '/includes/header.php';
 
       <div style="display:flex; gap:10px; margin-top:20px;">
         <button class="btn" type="submit">Kaydet</button>
-        <a class="btn ghost" href="products.php">Vazgeç</a>
+        <a class="btn ghost" href="products.php<?= $catFilter ? '?cat=' . $catFilter : '' ?>">Vazgeç</a>
       </div>
     </form>
   </div>
@@ -197,7 +277,31 @@ require __DIR__ . '/includes/header.php';
 
 <?php else: ?>
 
-  <a class="btn" href="products.php?new=1" style="margin-bottom:18px; display:inline-flex;">+ Yeni ürün</a>
+  <div class="page-head">
+    <div>
+      <h1>Ürünler<?= $filterName !== '' ? ' · ' . htmlspecialchars($filterName) : '' ?></h1>
+      <p class="muted" style="margin:8px 0 0;">
+        <?php if ($canReorder): ?>
+          Bu kategorideki ürünleri sürükleyerek sırala; müşteri menüde aynı sırayı görür.
+        <?php else: ?>
+          Sıralamak için önce bir kategori seç (ör. Kahve).
+        <?php endif; ?>
+      </p>
+    </div>
+    <div class="page-head-actions">
+      <?php if ($canReorder && $products): ?>
+      <form method="post" id="reorderForm" style="margin:0;">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="reorder">
+        <input type="hidden" name="category_id" value="<?= (int) $catFilter ?>">
+        <input type="hidden" name="return_cat" value="<?= (int) $catFilter ?>">
+        <div id="reorderInputs"></div>
+        <button type="submit" class="btn" id="saveOrderBtn" disabled>Sıralamayı kaydet</button>
+      </form>
+      <?php endif; ?>
+      <a class="btn" href="products.php?new=1<?= $catFilter ? '&cat=' . $catFilter : '' ?>">+ Yeni ürün</a>
+    </div>
+  </div>
 
   <?php if ($categories): ?>
   <div class="filter-row">
@@ -213,18 +317,34 @@ require __DIR__ . '/includes/header.php';
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="delete">
     <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+    <input type="hidden" name="return_cat" value="<?= (int) $catFilter ?>">
   </form>
   <?php endforeach; ?>
 
   <div class="card">
     <table>
-      <thead><tr><th></th><th>Ürün</th><th>Kategori</th><th>Fiyat</th><th>Durum</th><th></th></tr></thead>
-      <tbody>
+      <thead>
+        <tr>
+          <?php if ($canReorder): ?><th style="width:36px;"></th><?php endif; ?>
+          <th></th>
+          <th>Ürün</th>
+          <?php if (!$canReorder): ?><th>Kategori</th><?php endif; ?>
+          <th>Fiyat</th>
+          <th>Durum</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="<?= $canReorder ? 'productSortBody' : '' ?>">
       <?php if (!$products): ?>
-        <tr><td colspan="6" class="empty">Henüz ürün yok.</td></tr>
+        <tr><td colspan="<?= $canReorder ? '6' : '6' ?>" class="empty">Bu görünümde ürün yok.</td></tr>
       <?php endif; ?>
       <?php foreach ($products as $p): $fid = 'p' . (int)$p['id']; ?>
-        <tr>
+        <tr class="<?= $canReorder ? 'sort-row' : '' ?>" data-id="<?= (int) $p['id'] ?>">
+          <?php if ($canReorder): ?>
+          <td class="drag-cell">
+            <span class="drag-handle" draggable="true" title="Sürükle" aria-label="Sürükle">⠿</span>
+          </td>
+          <?php endif; ?>
           <td>
             <?php if (!empty($p['photo'])): ?>
               <img class="thumb-sm" src="../uploads/products/<?= htmlspecialchars($p['photo']) ?>" alt="">
@@ -233,11 +353,13 @@ require __DIR__ . '/includes/header.php';
             <?php endif; ?>
           </td>
           <td><?= htmlspecialchars($p['name']) ?><br><span class="muted"><?= htmlspecialchars($p['description']) ?></span></td>
+          <?php if (!$canReorder): ?>
           <td><?= htmlspecialchars($p['category_name']) ?></td>
+          <?php endif; ?>
           <td><?= $p['price'] !== null ? number_format((float)$p['price'], 2, ',', '.') . ' ₺' : '—' ?></td>
           <td><?= $p['is_active'] ? '✅ Görünür' : '🚫 Gizli' ?></td>
           <td class="actions">
-            <a class="btn small ghost" href="products.php?edit=<?= (int) $p['id'] ?>">Düzenle</a>
+            <a class="btn small ghost" href="products.php?edit=<?= (int) $p['id'] ?><?= $catFilter ? '&cat=' . $catFilter : '' ?>">Düzenle</a>
             <button form="del-<?= $fid ?>" class="btn small danger" type="submit">Sil</button>
           </td>
         </tr>
@@ -245,6 +367,80 @@ require __DIR__ . '/includes/header.php';
       </tbody>
     </table>
   </div>
+
+  <?php if ($canReorder && $products): ?>
+  <script>
+  (function(){
+    var tbody = document.getElementById('productSortBody');
+    var saveBtn = document.getElementById('saveOrderBtn');
+    var reorderInputs = document.getElementById('reorderInputs');
+    var dragRow = null;
+
+    function markDirty(){
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Sıralamayı kaydet';
+      }
+    }
+
+    function syncReorderInputs(){
+      if (!tbody || !reorderInputs) return;
+      reorderInputs.innerHTML = '';
+      tbody.querySelectorAll('.sort-row').forEach(function(row){
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'order[]';
+        input.value = row.getAttribute('data-id') || '';
+        reorderInputs.appendChild(input);
+      });
+    }
+
+    if (!tbody) return;
+
+    tbody.querySelectorAll('.sort-row').forEach(function(row){
+      var handle = row.querySelector('.drag-handle');
+      if (!handle) return;
+
+      handle.addEventListener('dragstart', function(e){
+        dragRow = row;
+        row.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', row.getAttribute('data-id') || ''); } catch (err) {}
+      });
+      handle.addEventListener('dragend', function(){
+        row.classList.remove('dragging');
+        tbody.querySelectorAll('.sort-row').forEach(function(r){ r.classList.remove('drag-over'); });
+        dragRow = null;
+      });
+
+      row.addEventListener('dragover', function(e){
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (!dragRow || dragRow === row) return;
+        var rect = row.getBoundingClientRect();
+        var before = (e.clientY - rect.top) < rect.height / 2;
+        tbody.querySelectorAll('.sort-row').forEach(function(r){ r.classList.remove('drag-over'); });
+        row.classList.add('drag-over');
+        if (before) tbody.insertBefore(dragRow, row);
+        else tbody.insertBefore(dragRow, row.nextSibling);
+        markDirty();
+        syncReorderInputs();
+      });
+      row.addEventListener('drop', function(e){
+        e.preventDefault();
+        row.classList.remove('drag-over');
+        markDirty();
+        syncReorderInputs();
+      });
+    });
+
+    syncReorderInputs();
+    if (saveBtn) {
+      saveBtn.addEventListener('click', function(){ syncReorderInputs(); });
+    }
+  })();
+  </script>
+  <?php endif; ?>
 
 <?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>

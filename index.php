@@ -121,14 +121,20 @@ $ogImage   = $ogBaseUrl . '/assets/disaridan/hero.jpg';
 
 <!-- ============ CONCEPT ============ -->
 <section class="concept" id="konsept">
-  <span class="kicker">Konsept</span>
-  <h2 class="section-title reveal">Zanaat, <em>tavizsiz</em>.</h2>
-  <p class="section-lede reveal">Begümce bir kafeden fazlası. Her tabak bir zanaatkârın imzasını taşıyor, her köşe özenle kurgulanmış bir sahne. Kadife berjerler, mermer masalar, pirinç ve altın detaylar — mekan kadar lezzet de dünya standartlarında düşünülüyor.</p>
-  <div class="chip-row reveal">
-    <span class="chip"><span class="sw" style="background:var(--coral)"></span>Kadife Berjer</span>
-    <span class="chip"><span class="sw" style="background:var(--cream)"></span>Mermer Masa</span>
-    <span class="chip"><span class="sw" style="background:var(--gold-deep)"></span>Pirinç Detay</span>
-    <span class="chip"><span class="sw" style="background:var(--gold)"></span>Altın Yaldız</span>
+  <span class="kicker">Begümce</span>
+  <p class="concept-tagline reveal">Pasta · Kahve · Çikolata</p>
+  <h2 class="section-title reveal">Leopar<em>;</em></h2>
+  <p class="section-lede reveal">güç, zarafet, özgüven, şık, cesur ve dikkat çekiciliği temsil eden çok güçlü bir semboldür.</p>
+  <div class="concept-culture reveal">
+    <h3>Tarihte ve kültürde leopar</h3>
+    <div class="chip-row">
+      <div class="chip"><span class="sw" style="background:var(--gold)"></span>Liderlik</div>
+      <div class="chip"><span class="sw" style="background:var(--coral)"></span>Çeviklik</div>
+      <div class="chip"><span class="sw" style="background:var(--gold-light)"></span>Bağımsızlık</div>
+      <div class="chip"><span class="sw" style="background:var(--grape)"></span>Güçlü kadın enerjisi</div>
+      <div class="chip"><span class="sw" style="background:var(--gold-deep)"></span>Sezgisel güç</div>
+    </div>
+    <p class="concept-culture-foot">— ile ilişkilendirilmiştir.</p>
   </div>
   <?php require __DIR__ . '/partials/ornament.php'; ?>
 </section>

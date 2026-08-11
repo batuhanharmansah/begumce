@@ -10,15 +10,16 @@
   RewriteEngine On
   RewriteBase /
 
-  # /index.php → /
+  # /index.php → /  (query string korunur)
   RewriteCond %{THE_REQUEST} \s/+index\.php[\s?] [NC]
-  RewriteRule ^index\.php$ / [R=301,L]
+  RewriteRule ^index\.php$ / [R=301,L,QSA]
 
   # /menu.php → /menu  (kökteki diğer public .php dosyaları da)
+  # QSA şart: menu.php?kategori=10 gibi parametreler kaybolmasın.
   # Admin ve gerçek dosya yolları hariç.
   RewriteCond %{THE_REQUEST} \s/+([^\s?]+)\.php[\s?] [NC]
   RewriteCond %{REQUEST_URI} !^/admin/ [NC]
-  RewriteRule ^(.+)\.php$ /$1 [R=301,L]
+  RewriteRule ^(.+)\.php$ /$1 [R=301,L,QSA]
 
   # Uzantısız istek → varsa aynı isimli .php dosyasına iç yönlendirme
   RewriteCond %{REQUEST_FILENAME} !-f

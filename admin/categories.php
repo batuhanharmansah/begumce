@@ -10,17 +10,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'create') {
             $name  = trim($_POST['name'] ?? '');
             $icon  = trim($_POST['icon'] ?? '☕') ?: '☕';
-            $sort  = (int) ($_POST['sort_order'] ?? 0);
             $photo = handle_photo_upload($_FILES['photo'] ?? [], 'categories');
+            $maxSort = (int) db()->query('SELECT COALESCE(MAX(sort_order), 0) FROM categories')->fetchColumn();
 
             $stmt = db()->prepare('INSERT INTO categories (name, icon, photo, sort_order) VALUES (?, ?, ?, ?)');
-            $stmt->execute([$name, $icon, $photo, $sort]);
+            $stmt->execute([$name, $icon, $photo, $maxSort + 1]);
             set_flash('ok', 'Kategori eklendi.');
         } elseif ($action === 'update') {
             $id = (int) $_POST['id'];
             $name = trim($_POST['name'] ?? '');
             $icon = trim($_POST['icon'] ?? '☕') ?: '☕';
-            $sort = (int) ($_POST['sort_order'] ?? 0);
 
             $stmt = db()->prepare('SELECT photo FROM categories WHERE id = ?');
             $stmt->execute([$id]);
@@ -38,9 +37,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $photo = null;
             }
 
-            $stmt = db()->prepare('UPDATE categories SET name = ?, icon = ?, photo = ?, sort_order = ? WHERE id = ?');
-            $stmt->execute([$name, $icon, $photo, $sort, $id]);
+            $stmt = db()->prepare('UPDATE categories SET name = ?, icon = ?, photo = ? WHERE id = ?');
+            $stmt->execute([$name, $icon, $photo, $id]);
             set_flash('ok', 'Kategori güncellendi.');
+        } elseif ($action === 'reorder') {
+            $order = $_POST['order'] ?? [];
+            if (!is_array($order) || !$order) {
+                throw new RuntimeException('Sıralama verisi eksik.');
+            }
+            $stmt = db()->prepare('UPDATE categories SET sort_order = ? WHERE id = ?');
+            $pos = 1;
+            foreach ($order as $rawId) {
+                $id = (int) $rawId;
+                if ($id > 0) {
+                    $stmt->execute([$pos, $id]);
+                    $pos++;
+                }
+            }
+            set_flash('ok', 'Sıralama kaydedildi.');
         } elseif ($action === 'delete') {
             $id = (int) $_POST['id'];
             $stmt = db()->prepare('SELECT photo FROM categories WHERE id = ?');
@@ -74,8 +88,25 @@ $pageTitle = 'Kategoriler';
 $activeNav = 'categories';
 require __DIR__ . '/includes/header.php';
 ?>
-<h1>Kategoriler</h1>
-<p class="muted" style="margin:-10px 0 18px;">Bir kategoriye fotoğraf eklersen menüde o kullanılır; fotoğraf yoksa ikon gösterilir.</p>
+<div class="page-head">
+  <div>
+    <h1>Kategoriler</h1>
+    <p class="muted" style="margin:8px 0 0;">Satırları sürükleyerek sırala, sonra “Sıralamayı kaydet”e bas. Fotoğraf yoksa ikon kullanılır.</p>
+  </div>
+  <?php if (!$dbError): ?>
+  <div class="page-head-actions">
+    <?php if ($categories): ?>
+    <form method="post" id="reorderForm" style="margin:0;">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="reorder">
+      <div id="reorderInputs"></div>
+      <button type="submit" class="btn" id="saveOrderBtn" disabled>Sıralamayı kaydet</button>
+    </form>
+    <?php endif; ?>
+    <button type="button" class="btn" id="openCreateCat">+ Yeni kategori</button>
+  </div>
+  <?php endif; ?>
+</div>
 
 <?php if ($dbError): ?>
   <div class="card"><?= htmlspecialchars($dbError) ?></div>
@@ -96,13 +127,25 @@ require __DIR__ . '/includes/header.php';
 
 <div class="card">
   <table>
-    <thead><tr><th>İkon</th><th>Fotoğraf</th><th>Ad</th><th>Sıra</th><th>Ürün sayısı</th><th></th></tr></thead>
-    <tbody>
+    <thead>
+      <tr>
+        <th style="width:36px;"></th>
+        <th>İkon</th>
+        <th>Fotoğraf</th>
+        <th>Ad</th>
+        <th>Ürün sayısı</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="catSortBody">
     <?php if (!$categories): ?>
-      <tr><td colspan="6" class="empty">Henüz kategori yok.</td></tr>
+      <tr><td colspan="6" class="empty">Henüz kategori yok. Sağ üstteki “+ Yeni kategori” ile ekleyebilirsin.</td></tr>
     <?php endif; ?>
     <?php foreach ($categories as $cat): $fid = 'cat' . (int)$cat['id']; ?>
-      <tr>
+      <tr class="sort-row" data-id="<?= (int)$cat['id'] ?>">
+        <td class="drag-cell">
+          <span class="drag-handle" draggable="true" title="Sürükle" aria-label="Sürükle">⠿</span>
+        </td>
         <td style="width:56px;">
           <div class="icon-picker">
             <button type="button" class="icon-picker-btn"><?= htmlspecialchars($cat['icon']) ?></button>
@@ -125,7 +168,6 @@ require __DIR__ . '/includes/header.php';
           <?php endif; ?>
         </td>
         <td><input form="upd-<?= $fid ?>" type="text" name="name" value="<?= htmlspecialchars($cat['name']) ?>" required></td>
-        <td style="width:80px;"><input form="upd-<?= $fid ?>" type="number" name="sort_order" value="<?= (int)$cat['sort_order'] ?>" style="width:64px;"></td>
         <td class="muted"><?= (int)$cat['product_count'] ?> ürün</td>
         <td class="actions">
           <button form="upd-<?= $fid ?>" class="btn small" type="submit">Kaydet</button>
@@ -137,30 +179,36 @@ require __DIR__ . '/includes/header.php';
   </table>
 </div>
 
-<div class="card" style="max-width:420px;">
-  <strong>Yeni kategori</strong>
-  <form method="post" enctype="multipart/form-data" style="margin-top:10px;">
-    <?= csrf_field() ?>
-    <input type="hidden" name="action" value="create">
-
-    <label>İkon</label>
-    <div class="icon-picker">
-      <button type="button" class="icon-picker-btn">☕</button>
-      <input type="hidden" name="icon" value="☕">
-      <div class="icon-picker-panel" hidden>
-        <?php foreach ($emojiSet as $e): ?><button type="button" class="icon-opt"><?= $e ?></button><?php endforeach; ?>
-      </div>
+<div class="modal-backdrop" id="createCatModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="createCatTitle">
+    <div class="modal-head">
+      <strong id="createCatTitle">Yeni kategori</strong>
+      <button type="button" class="modal-close" id="closeCreateCat" aria-label="Kapat">×</button>
     </div>
+    <form method="post" enctype="multipart/form-data">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="create">
 
-    <label>Fotoğraf (opsiyonel — yoksa ikon kullanılır)</label>
-    <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+      <label>İkon</label>
+      <div class="icon-picker">
+        <button type="button" class="icon-picker-btn">☕</button>
+        <input type="hidden" name="icon" value="☕">
+        <div class="icon-picker-panel" hidden>
+          <?php foreach ($emojiSet as $e): ?><button type="button" class="icon-opt"><?= $e ?></button><?php endforeach; ?>
+        </div>
+      </div>
 
-    <label>Ad</label>
-    <input type="text" name="name" required placeholder="Örn. Soğuk İçecekler">
-    <label>Sıra</label>
-    <input type="number" name="sort_order" value="0">
-    <button class="btn" type="submit" style="margin-top:16px;">Ekle</button>
-  </form>
+      <label>Fotoğraf (opsiyonel — yoksa ikon kullanılır)</label>
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+
+      <label>Ad</label>
+      <input type="text" name="name" required placeholder="Örn. Soğuk İçecekler" id="createCatName">
+      <div style="display:flex; gap:10px; margin-top:18px;">
+        <button class="btn" type="submit">Ekle</button>
+        <button class="btn ghost" type="button" id="cancelCreateCat">Vazgeç</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <?php endif; ?>
@@ -192,9 +240,116 @@ require __DIR__ . '/includes/header.php';
     }
     if (!e.target.closest('.icon-picker')) closeAllPanels();
   });
+
+  var modal = document.getElementById('createCatModal');
+  var openBtn = document.getElementById('openCreateCat');
+  var closeBtn = document.getElementById('closeCreateCat');
+  var cancelBtn = document.getElementById('cancelCreateCat');
+  var nameInput = document.getElementById('createCatName');
+
+  function openModal(){
+    if (!modal) return;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
+    setTimeout(function(){ if (nameInput) nameInput.focus(); }, 50);
+  }
+  function closeModal(){
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('modal-open');
+    closeAllPanels();
+  }
+
+  if (openBtn) openBtn.addEventListener('click', openModal);
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+  if (modal) {
+    modal.addEventListener('click', function(e){
+      if (e.target === modal) closeModal();
+    });
+  }
+
   document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape') closeAllPanels();
+    if (e.key === 'Escape') {
+      if (modal && modal.classList.contains('open')) closeModal();
+      else closeAllPanels();
+    }
   });
+
+  // ---------- Sürükle-bırak sıralama ----------
+  var tbody = document.getElementById('catSortBody');
+  var saveBtn = document.getElementById('saveOrderBtn');
+  var reorderInputs = document.getElementById('reorderInputs');
+  var dragRow = null;
+  var orderDirty = false;
+
+  function markDirty(){
+    orderDirty = true;
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Sıralamayı kaydet';
+    }
+  }
+
+  function syncReorderInputs(){
+    if (!tbody || !reorderInputs) return;
+    reorderInputs.innerHTML = '';
+    tbody.querySelectorAll('.sort-row').forEach(function(row){
+      var input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'order[]';
+      input.value = row.getAttribute('data-id') || '';
+      reorderInputs.appendChild(input);
+    });
+  }
+
+  if (tbody) {
+    tbody.querySelectorAll('.sort-row').forEach(function(row){
+      var handle = row.querySelector('.drag-handle');
+      if (!handle) return;
+
+      handle.addEventListener('dragstart', function(e){
+        dragRow = row;
+        row.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', row.getAttribute('data-id') || ''); } catch (err) {}
+      });
+      handle.addEventListener('dragend', function(){
+        row.classList.remove('dragging');
+        tbody.querySelectorAll('.sort-row').forEach(function(r){ r.classList.remove('drag-over'); });
+        dragRow = null;
+      });
+
+      row.addEventListener('dragover', function(e){
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (!dragRow || dragRow === row) return;
+        var rect = row.getBoundingClientRect();
+        var before = (e.clientY - rect.top) < rect.height / 2;
+        tbody.querySelectorAll('.sort-row').forEach(function(r){ r.classList.remove('drag-over'); });
+        row.classList.add('drag-over');
+        if (before) tbody.insertBefore(dragRow, row);
+        else tbody.insertBefore(dragRow, row.nextSibling);
+        markDirty();
+        syncReorderInputs();
+      });
+      row.addEventListener('drop', function(e){
+        e.preventDefault();
+        row.classList.remove('drag-over');
+        markDirty();
+        syncReorderInputs();
+      });
+    });
+    syncReorderInputs();
+  }
+
+  if (saveBtn) {
+    saveBtn.addEventListener('click', function(){
+      syncReorderInputs();
+    });
+  }
 })();
 </script>
 <?php require __DIR__ . '/includes/footer.php'; ?>

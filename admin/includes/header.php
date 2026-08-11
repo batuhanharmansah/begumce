@@ -98,6 +98,43 @@ $flash = get_flash();
     border-radius:6px; cursor:pointer; line-height:1;
   }
   .icon-opt:hover{background:var(--cream);}
+  .page-head{display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:8px;}
+  .page-head h1{margin:0;}
+  .page-head-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .drag-cell{width:36px; text-align:center; vertical-align:middle;}
+  .drag-handle{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:28px; height:28px; border-radius:8px; cursor:grab;
+    color:#8a7f72; font-size:16px; user-select:none;
+    background:#f4ebe0;
+  }
+  .drag-handle:active{cursor:grabbing;}
+  .sort-row.dragging{opacity:.55; background:#fff3e0;}
+  .sort-row.drag-over{outline:2px dashed var(--coral); outline-offset:-2px;}
+  #saveOrderBtn:disabled{opacity:.45; cursor:not-allowed;}
+  .modal-backdrop{
+    position:fixed; inset:0; z-index:1000;
+    background:rgba(33,16,22,.55); backdrop-filter:blur(3px);
+    display:flex; align-items:center; justify-content:center;
+    padding:18px; opacity:0; pointer-events:none; transition:opacity .2s ease;
+  }
+  .modal-backdrop.open{opacity:1; pointer-events:auto;}
+  .modal{
+    width:min(100%, 440px); max-height:min(90vh, 720px); overflow:auto;
+    background:var(--paper); border:1px solid var(--line); border-radius:16px;
+    padding:22px 20px 20px; box-shadow:0 24px 60px rgba(33,16,22,.28);
+    transform:translateY(10px); transition:transform .2s ease;
+  }
+  .modal-backdrop.open .modal{transform:translateY(0);}
+  .modal-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px;}
+  .modal-head strong{font-size:17px;}
+  .modal-close{
+    width:34px; height:34px; border-radius:50%; border:1px solid var(--line);
+    background:#fff; cursor:pointer; font-size:18px; line-height:1;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .modal-close:hover{border-color:var(--ink);}
+  body.modal-open{overflow:hidden;}
 </style>
 </head>
 <body>
