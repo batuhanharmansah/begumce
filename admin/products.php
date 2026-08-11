@@ -242,14 +242,88 @@ require __DIR__ . '/includes/header.php';
       <input type="text" name="glyph" maxlength="8" value="<?= htmlspecialchars($editing['glyph']) ?>">
 
       <label>Kart rengi</label>
-      <div class="swatches">
+      <div class="swatches" id="cardColorSwatches">
         <?php foreach ($colors as $key => $label): ?>
           <label class="swatch-opt <?= $editing['card_color'] === $key ? 'checked' : '' ?>" style="background:<?= htmlspecialchars($colorHex[$key]) ?>" title="<?= htmlspecialchars($label) ?>">
-            <input type="radio" name="card_color" value="<?= $key ?>" <?= $editing['card_color'] === $key ? 'checked' : '' ?>
-              onclick="document.querySelectorAll('.swatch-opt').forEach(function(el){el.classList.remove('checked')}); this.parentElement.classList.add('checked');">
+            <input type="radio" name="card_color" value="<?= $key ?>" <?= $editing['card_color'] === $key ? 'checked' : '' ?>>
           </label>
         <?php endforeach; ?>
       </div>
+      <div class="card-preview m-card <?= htmlspecialchars($editing['card_color'] ?: 'c1') ?>" id="cardPreview" aria-hidden="true">
+        <div>
+          <div class="glyph" id="cardPreviewGlyph"><?= htmlspecialchars($editing['glyph'] ?: '☕') ?></div>
+          <h4 id="cardPreviewName"><?= htmlspecialchars($editing['name'] !== '' ? $editing['name'] : 'Örnek ürün') ?></h4>
+          <p>Seçtiğin renk menüde böyle görünür</p>
+        </div>
+      </div>
+      <style>
+        .card-preview{
+          margin-top:14px; width:190px; min-height:160px; border-radius:18px; padding:16px;
+          box-shadow:0 12px 28px rgba(33,16,22,.18); border:1px solid rgba(201,162,39,.35);
+          display:flex; flex-direction:column; justify-content:space-between;
+        }
+        .card-preview .glyph{font-size:28px;}
+        .card-preview h4{font-family:Georgia,serif; font-size:17px; margin:10px 0 0; font-weight:700;}
+        .card-preview p{font-size:12px; opacity:.8; margin-top:6px;}
+        .card-preview.c1{background:#FF4D75; color:#FFF9F0;}
+        .card-preview.c2{background:#D8F23C; color:#3A0F2E;}
+        .card-preview.c3{background:#FF7A3D; color:#FFF9F0;}
+        .card-preview.c4{background:#7B2D8E; color:#FBF1E2;}
+        .card-preview.c5{background:#211016; color:#FBF1E2;}
+        .card-preview.c6{background:#C9A227; color:#211016;}
+        .card-preview.c7{background:#F1D48C; color:#3A0F2E;}
+        .card-preview.c8{background:#2BB673; color:#fff;}
+        .card-preview.c9{background:#3D8BFF; color:#fff;}
+        .card-preview.c10{background:#E85D8A; color:#fff;}
+        .card-preview.c11{background:#6B3E2E; color:#FBF1E2;}
+        .card-preview.c12{background:#A8C256; color:#211016;}
+        .card-preview.c13{background:#F4C095; color:#3A0F2E;}
+        .card-preview.c14{background:#5C4B8A; color:#FBF1E2;}
+        .card-preview.c15{background:#0F766E; color:#fff;}
+      </style>
+      <script>
+      (function(){
+        var box = document.getElementById('cardColorSwatches');
+        var preview = document.getElementById('cardPreview');
+        var nameInput = document.querySelector('input[name="name"]');
+        var glyphInput = document.querySelector('input[name="glyph"]');
+        var previewName = document.getElementById('cardPreviewName');
+        var previewGlyph = document.getElementById('cardPreviewGlyph');
+        if (!box || !preview) return;
+
+        function setColor(key){
+          box.querySelectorAll('.swatch-opt').forEach(function(el){ el.classList.remove('checked'); });
+          var opt = box.querySelector('input[value="' + key + '"]');
+          if (opt) {
+            opt.checked = true;
+            var wrap = opt.closest('.swatch-opt');
+            if (wrap) wrap.classList.add('checked');
+          }
+          preview.className = 'card-preview m-card ' + key;
+        }
+
+        box.addEventListener('change', function(e){
+          if (e.target && e.target.name === 'card_color') setColor(e.target.value);
+        });
+        box.addEventListener('click', function(e){
+          var label = e.target.closest('.swatch-opt');
+          if (!label) return;
+          var input = label.querySelector('input[name="card_color"]');
+          if (input) setColor(input.value);
+        });
+
+        if (nameInput && previewName) {
+          nameInput.addEventListener('input', function(){
+            previewName.textContent = nameInput.value.trim() || 'Örnek ürün';
+          });
+        }
+        if (glyphInput && previewGlyph) {
+          glyphInput.addEventListener('input', function(){
+            previewGlyph.textContent = glyphInput.value.trim() || '☕';
+          });
+        }
+      })();
+      </script>
 
       <label>Fotoğraf (JPG/PNG/WEBP, opsiyonel)</label>
       <?php if (!empty($editing['photo'])): ?>

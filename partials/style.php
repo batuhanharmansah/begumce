@@ -347,11 +347,22 @@
   .m-card h4{font-family:'Fraunces',serif; font-weight:700; font-size:19px; margin-top:14px;}
   .m-card p{font-size:12.5px; opacity:.75; margin-top:6px; line-height:1.4;}
   .m-card .price{margin-top:14px; font-weight:700; font-size:15px;}
-  .m-card.c1{background:var(--coral); color:var(--paper);}
-  .m-card.c2{background:var(--gold-light); color:var(--plum);}
-  .m-card.c3{background:var(--gold-deep); color:var(--cream);}
-  .m-card.c4{background:var(--plum); color:var(--gold-light);}
-  .m-card.c5{background:var(--ink); color:var(--cream);}
+  /* Admin paneldeki 15 kart rengiyle birebir aynı olmalı */
+  .m-card.c1{background:#FF4D75; color:var(--paper);}
+  .m-card.c2{background:#D8F23C; color:var(--plum);}
+  .m-card.c3{background:#FF7A3D; color:var(--paper);}
+  .m-card.c4{background:#7B2D8E; color:var(--cream);}
+  .m-card.c5{background:#211016; color:var(--cream);}
+  .m-card.c6{background:#C9A227; color:var(--ink);}
+  .m-card.c7{background:#F1D48C; color:var(--plum);}
+  .m-card.c8{background:#2BB673; color:#fff;}
+  .m-card.c9{background:#3D8BFF; color:#fff;}
+  .m-card.c10{background:#E85D8A; color:#fff;}
+  .m-card.c11{background:#6B3E2E; color:var(--cream);}
+  .m-card.c12{background:#A8C256; color:var(--ink);}
+  .m-card.c13{background:#F4C095; color:var(--plum);}
+  .m-card.c14{background:#5C4B8A; color:var(--cream);}
+  .m-card.c15{background:#0F766E; color:#fff;}
 
   /* ================= MENU: KATEGORİ KARTLARI (menu.php ana görünüm) ================= */
   .cat-back{
