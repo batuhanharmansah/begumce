@@ -187,6 +187,11 @@
   }
   .page-intro .blob.b1{width:280px; height:280px; background:var(--coral); top:-60px; right:-100px;}
   .page-intro .blob.b2{width:220px; height:220px; background:var(--gold-light); bottom:-60px; left:-80px;}
+  /* Blob'lar position:absolute olduğu için, aynı stacking context'te
+     normal akıştaki (static) metinlerin ÜZERİNE boyanabiliyor — kicker/
+     başlık/açıklama görünmez oluyordu. Metinleri kendi z-index katmanına
+     alıp blob'ların üstünde tutuyoruz (hero bölümünde zaten böyle). */
+  .page-intro > *:not(.blob){position:relative; z-index:1;}
 
   /* ================= SECTION SHELL ================= */
   section{position:relative; padding:88px 22px; z-index:1;}
