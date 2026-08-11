@@ -45,11 +45,12 @@ function get_flash(): ?array {
 }
 
 /**
- * Yüklenen ürün fotoğrafını doğrular, benzersiz bir isimle
- * uploads/products/ altına kaydeder ve dosya adını döner.
+ * Yüklenen fotoğrafı doğrular, benzersiz bir isimle
+ * uploads/{$subdir}/ altına kaydeder ve dosya adını döner.
  * Hata varsa RuntimeException fırlatır. Foto seçilmediyse null döner.
+ * $subdir örn. 'products' veya 'categories'.
  */
-function handle_photo_upload(array $file): ?string {
+function handle_photo_upload(array $file, string $subdir = 'products'): ?string {
     if (empty($file['name']) || $file['error'] === UPLOAD_ERR_NO_FILE) {
         return null;
     }
@@ -71,7 +72,8 @@ function handle_photo_upload(array $file): ?string {
         throw new RuntimeException('Sadece JPG, PNG veya WEBP yükleyebilirsin.');
     }
 
-    $dir = __DIR__ . '/../../uploads/products/';
+    $subdir = trim($subdir, '/');
+    $dir = __DIR__ . '/../../uploads/' . $subdir . '/';
     if (!is_dir($dir)) {
         mkdir($dir, 0755, true);
     }
@@ -81,4 +83,20 @@ function handle_photo_upload(array $file): ?string {
         throw new RuntimeException('Fotoğraf kaydedilemedi (klasör yazılabilir mi kontrol et).');
     }
     return $filename;
+}
+
+/**
+ * Kategori/ürün ikon seçici için önerilen emoji listesi — kafe/pastane
+ * temalı, sık kullanılan bir set. picker JS'i bu diziyi PHP'den
+ * (json_encode ile) alıp popover'ı oluşturur.
+ */
+function icon_picker_emojis(): array {
+    return [
+        '☕','🍵','🧋','🥤','🧃','🥛','🍶','🍺','🍷','🥂','🍸','🍹','🧉','🍾',
+        '🍰','🎂','🧁','🍮','🍭','🍬','🍫','🍩','🍪','🥧','🍦','🍨','🍧',
+        '🥐','🥯','🍞','🥖','🧀','🥑','🍳','🥞','🧇','🥗','🥙','🌮','🌯',
+        '🥪','🍔','🍟','🌭','🍕','🥨','🍿','🧆','🍜','🍲','🍱','🍣','🍤',
+        '🥟','🍚','🍙','🍡','🍇','🍉','🍓','🍒','🍑','🍊','🍋','🍌','🍍',
+        '🥝','🍏','🍎','🌰','🍯','🧊','✨','💐','🌸',
+    ];
 }

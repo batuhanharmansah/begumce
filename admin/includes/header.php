@@ -79,6 +79,24 @@ $flash = get_flash();
   }
   .filter-pill:hover{border-color:var(--ink);}
   .filter-pill.active{background:var(--ink); color:var(--cream); border-color:var(--ink);}
+  .icon-picker{position:relative; display:inline-block;}
+  .icon-picker-btn{
+    width:40px; height:40px; border-radius:10px; border:1px solid var(--line);
+    background:#fff; font-size:19px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .icon-picker-btn:hover{border-color:var(--ink);}
+  .icon-picker-panel{
+    position:absolute; z-index:20; top:calc(100% + 6px); left:0;
+    width:216px; max-height:220px; overflow-y:auto; padding:8px;
+    background:#fff; border:1px solid var(--line); border-radius:10px;
+    box-shadow:0 10px 30px rgba(0,0,0,.15);
+    display:grid; grid-template-columns:repeat(6,1fr); gap:2px;
+  }
+  .icon-opt{
+    border:none; background:transparent; font-size:18px; padding:6px 0;
+    border-radius:6px; cursor:pointer; line-height:1;
+  }
+  .icon-opt:hover{background:var(--cream);}
 </style>
 </head>
 <body>

@@ -258,6 +258,18 @@
   .cat-tile .cat-icon{font-size:32px;}
   .cat-tile h3{font-family:'Fraunces',serif; font-weight:700; font-size:18px; margin-top:4px;}
   .cat-tile .cat-count{font-size:12px; color:rgba(33,16,22,.55); font-weight:600;}
+  .cat-tile.has-photo{
+    min-height:150px; justify-content:flex-end; color:var(--cream);
+    background-size:cover; background-position:center; position:relative;
+    border-color:transparent;
+  }
+  .cat-tile.has-photo::before{
+    content:""; position:absolute; inset:0; border-radius:22px;
+    background:linear-gradient(180deg, rgba(33,16,22,0) 35%, rgba(33,16,22,.72) 100%);
+  }
+  .cat-tile.has-photo h3,
+  .cat-tile.has-photo .cat-count{position:relative; z-index:1; color:var(--cream);}
+  .cat-tile.has-photo .cat-count{opacity:.85;}
 
   /* ================= GALLERY / MOOD BOARD ================= */
   .gallery-note{

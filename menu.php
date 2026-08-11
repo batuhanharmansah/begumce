@@ -35,6 +35,7 @@ try {
             $menu[] = [
                 'id'       => (int) $cat['id'],
                 'icon'     => $cat['icon'],
+                'photo'    => $cat['photo'] ?? null,
                 'category' => $cat['name'],
                 'items'    => $items,
             ];
@@ -47,7 +48,7 @@ try {
 if (!$menu) {
     $menu = [
         [
-            'id' => 1, 'icon' => '☕', 'category' => 'Kahve',
+            'id' => 1, 'icon' => '☕', 'photo' => null, 'category' => 'Kahve',
             'items' => [
                 ['name' => 'Karamelli Krema', 'description' => 'Tuzlu karamel, çift shot espresso', 'price' => null, 'photo' => null, 'glyph' => '🍮', 'card_color' => 'c1'],
                 ['name' => 'Fındıklı Flat White', 'description' => 'Ev yapımı fındık sütü', 'price' => null, 'photo' => null, 'glyph' => '🌰', 'card_color' => 'c5'],
@@ -55,7 +56,7 @@ if (!$menu) {
             ],
         ],
         [
-            'id' => 2, 'icon' => '🍰', 'category' => 'Tatlı',
+            'id' => 2, 'icon' => '🍰', 'photo' => null, 'category' => 'Tatlı',
             'items' => [
                 ['name' => 'Limonlu Bazlama Kek', 'description' => 'Ekşimsi, hafif', 'price' => null, 'photo' => null, 'glyph' => '🍋', 'card_color' => 'c2'],
                 ['name' => 'Deniz Tuzlu Brownie', 'description' => '%70 bitter çikolata', 'price' => null, 'photo' => null, 'glyph' => '🍫', 'card_color' => 'c4'],
@@ -63,7 +64,7 @@ if (!$menu) {
             ],
         ],
         [
-            'id' => 3, 'icon' => '🥐', 'category' => 'Atıştırmalık',
+            'id' => 3, 'icon' => '🥐', 'photo' => null, 'category' => 'Atıştırmalık',
             'items' => [
                 ['name' => 'Avokadolu Tost', 'description' => 'Ekşi mayalı ekmek', 'price' => null, 'photo' => null, 'glyph' => '🥑', 'card_color' => 'c3'],
                 ['name' => 'Peynir Tabağı', 'description' => '3 çeşit, reçel eşliğinde', 'price' => null, 'photo' => null, 'glyph' => '🧀', 'card_color' => 'c5'],
@@ -204,8 +205,9 @@ $pageDesc = $selectedCat
   <section id="menu">
     <div class="cat-grid reveal">
       <?php foreach ($menu as $cat): ?>
-      <a class="cat-tile" href="menu.php?kategori=<?= $cat['id'] ?>">
-        <span class="cat-icon"><?= $cat['icon'] ?></span>
+      <a class="cat-tile <?= !empty($cat['photo']) ? 'has-photo' : '' ?>" href="menu.php?kategori=<?= $cat['id'] ?>"
+        <?php if (!empty($cat['photo'])): ?>style="background-image:url('uploads/categories/<?= htmlspecialchars($cat['photo']) ?>')"<?php endif; ?>>
+        <?php if (empty($cat['photo'])): ?><span class="cat-icon"><?= $cat['icon'] ?></span><?php endif; ?>
         <h3><?= htmlspecialchars($cat['category']) ?></h3>
         <span class="cat-count"><?= count($cat['items']) ?> ürün</span>
       </a>

@@ -18,7 +18,9 @@ assets/WhatsApp Image*
 assets/logo-mark-raw-2.png
 assets/logo-mark-hires-raw-2.png
 
-# Admin panelden yüklenen ürün fotoğrafları (çalışma zamanı verisi,
+# Admin panelden yüklenen ürün/kategori fotoğrafları (çalışma zamanı verisi,
 # kaynak kod değil — .htaccess hariç)
 uploads/products/*
 !uploads/products/.htaccess
+uploads/categories/*
+!uploads/categories/.htaccess
