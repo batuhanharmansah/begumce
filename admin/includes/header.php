@@ -92,6 +92,7 @@ $flash = get_flash();
     box-shadow:0 10px 30px rgba(0,0,0,.15);
     display:grid; grid-template-columns:repeat(6,1fr); gap:2px;
   }
+  .icon-picker-panel[hidden]{display:none;}
   .icon-opt{
     border:none; background:transparent; font-size:18px; padding:6px 0;
     border-radius:6px; cursor:pointer; line-height:1;
