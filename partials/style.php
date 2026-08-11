@@ -217,6 +217,16 @@
   /* ================= MENU ================= */
   .menu-cat{margin-top:44px;}
   .menu-cat h3{font-size:22px; font-weight:700; font-style:italic; margin-bottom:16px;}
+  .scroll-hint{
+    display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600;
+    color:var(--gold-deep); margin:0 0 14px; opacity:.9; transition:opacity .4s ease;
+  }
+  .scroll-hint-arrow{display:inline-block; font-size:15px; animation:scrollHintNudge 1.3s ease-in-out infinite;}
+  .scroll-hint.hide{opacity:0;}
+  @keyframes scrollHintNudge{
+    0%,100%{transform:translateX(0);}
+    50%{transform:translateX(6px);}
+  }
   .menu-scroll{
     display:flex; gap:14px; overflow-x:auto; padding-bottom:14px; margin:0 -22px; padding-left:22px; padding-right:22px;
     scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch;
@@ -387,6 +397,7 @@
     .swatch-grid{grid-template-columns:repeat(4,1fr);}
     .cat-grid{grid-template-columns:repeat(3,1fr);}
     .menu-scroll{overflow-x:visible; flex-wrap:wrap; margin:0; padding:0;}
+    .scroll-hint{display:none;}
     .m-card{width:220px;}
     .loc-grid{flex-direction:row;}
     .loc-card{flex:1;}

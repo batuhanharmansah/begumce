@@ -167,7 +167,10 @@ $pageDesc = $selectedCat
   <!-- ============ KATEGORİ ÜRÜNLERİ ============ -->
   <section id="menu">
     <div class="menu-cat reveal">
-      <div class="menu-scroll">
+      <?php if (count($selectedCat['items']) > 1): ?>
+      <p class="scroll-hint" id="scrollHint"><span class="scroll-hint-arrow">→</span> Kaydırarak diğer ürünleri gör</p>
+      <?php endif; ?>
+      <div class="menu-scroll" id="menuScroll">
         <?php foreach ($selectedCat['items'] as $item): ?>
         <div class="m-card <?= htmlspecialchars($item['card_color'] ?? 'c1') ?>">
           <div>
@@ -256,6 +259,15 @@ $pageDesc = $selectedCat
     });
   }, {threshold:.15});
   revealEls.forEach(function(el){ io.observe(el); });
+
+  // ---------- KAYDIRMA İPUCU: kullanıcı kaydırınca kaybolsun ----------
+  var scrollHint = document.getElementById('scrollHint');
+  var menuScroll = document.getElementById('menuScroll');
+  if (scrollHint && menuScroll) {
+    menuScroll.addEventListener('scroll', function(){
+      scrollHint.classList.add('hide');
+    }, {passive:true, once:true});
+  }
 })();
 </script>
 </body>
