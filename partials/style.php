@@ -286,6 +286,11 @@
   .menu-scroll{
     display:flex; gap:14px; overflow-x:auto; padding:4px 22px 18px;
     scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch;
+    /* scroll-padding, konteynerin kendi padding'iyle (22px) eşleşmeli.
+       Yoksa tarayıcı scroll-snap ile ilk karta "yapışırken" soldaki
+       padding'i de kaydırıp geçiyor — sayfa açılışında scrollLeft 0
+       değil ~22px oluyor, bu yüzden "en başta" sol ok hiç kaybolmuyordu. */
+    scroll-padding-left:22px; scroll-padding-right:22px;
   }
   .menu-scroll::-webkit-scrollbar{display:none;}
   .menu-scroll-wrap.has-more .menu-scroll-fade{
