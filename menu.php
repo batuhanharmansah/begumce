@@ -185,7 +185,7 @@ $pageDesc = $selectedCat
               <?php if (!empty($item['photo'])): ?>
                 <div class="thumb" style="background-image:url('uploads/products/<?= htmlspecialchars($item['photo']) ?>')"></div>
               <?php else: ?>
-                <div class="glyph"><?= $item['glyph'] ?></div>
+                <div class="glyph"><?= $item['glyph'] ?: $selectedCat['icon'] ?></div>
               <?php endif; ?>
               <h4><?= htmlspecialchars($item['name']) ?></h4>
               <p><?= htmlspecialchars($item['description'] ?? '') ?></p>

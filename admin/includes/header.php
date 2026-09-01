@@ -79,6 +79,14 @@ $flash = get_flash();
   }
   .filter-pill:hover{border-color:var(--ink);}
   .filter-pill.active{background:var(--ink); color:var(--cream); border-color:var(--ink);}
+  .search-row{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    margin-bottom:18px;
+  }
+  .search-row input[type=search]{
+    flex:1; min-width:220px; max-width:420px; margin:0;
+  }
+  .search-row .btn.small{padding:8px 14px; font-size:12px;}
   .icon-picker{position:relative; display:inline-block;}
   .icon-picker-btn{
     width:40px; height:40px; border-radius:10px; border:1px solid var(--line);
@@ -98,6 +106,14 @@ $flash = get_flash();
     border-radius:6px; cursor:pointer; line-height:1;
   }
   .icon-opt:hover{background:var(--cream);}
+  .icon-opt.selected{outline:2px solid var(--coral); background:var(--cream);}
+  .icon-opt-reset{
+    grid-column:1/-1; font-size:12px !important; font-weight:700;
+    padding:8px 6px !important; background:#f4ebe0; margin-bottom:4px;
+  }
+  .glyph-picker-row{display:flex; align-items:center; gap:10px; margin-top:4px;}
+  .glyph-picker-label{font-size:13px; font-weight:700; color:#7a6f63; cursor:pointer; user-select:none;}
+  .glyph-picker-panel{width:280px; max-height:240px; grid-template-columns:repeat(8,1fr);}
   .page-head{display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:8px;}
   .page-head h1{margin:0;}
   .page-head-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}

@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS `products` (
   `description` VARCHAR(255) NOT NULL DEFAULT '',
   `price` DECIMAL(10,2) NULL DEFAULT NULL,
   `photo` VARCHAR(255) NULL DEFAULT NULL,
-  `glyph` VARCHAR(10) NOT NULL DEFAULT '☕',
+  `glyph` VARCHAR(10) NULL DEFAULT NULL, -- boşsa (NULL) menüde kategori ikonu kullanılır
   `card_color` VARCHAR(10) NOT NULL DEFAULT 'c1',
   `sort_order` INT UNSIGNED NOT NULL DEFAULT 0,
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,

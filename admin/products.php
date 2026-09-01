@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/icons.php';
 require_login();
 
 $colors = [
@@ -99,7 +100,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $description = trim($_POST['description'] ?? '');
             $priceRaw    = trim($_POST['price'] ?? '');
             $price       = $priceRaw === '' ? null : (float) str_replace(',', '.', $priceRaw);
-            $glyph       = trim($_POST['glyph'] ?? '☕') ?: '☕';
+            $glyphRaw    = trim($_POST['glyph'] ?? '');
+            $glyph       = $glyphRaw !== '' ? $glyphRaw : null; // boşsa menüde kategori ikonu kullanılır
             $cardColor   = in_array($_POST['card_color'] ?? '', array_keys($colors), true) ? $_POST['card_color'] : 'c1';
             $isActive    = isset($_POST['is_active']) ? 1 : 0;
 
@@ -150,10 +152,12 @@ $categories = [];
 $products = [];
 $editing = null;
 $catFilter = isset($_GET['cat']) ? (int) $_GET['cat'] : 0; // 0 = Tümü
-$canReorder = $catFilter > 0;
-
+$searchQuery = trim((string) ($_GET['q'] ?? ''));
+$canReorder = $catFilter > 0 && $searchQuery === '';
 try {
-    $categories = db()->query('SELECT id, name FROM categories ORDER BY sort_order, id')->fetchAll();
+    $categories = db()->query('SELECT id, name, icon FROM categories ORDER BY sort_order, id')->fetchAll();
+    $catIconMap = [];
+    foreach ($categories as $c) { $catIconMap[(int) $c['id']] = $c['icon']; }
 
     if (isset($_GET['edit'])) {
         $stmt = db()->prepare('SELECT * FROM products WHERE id = ?');
@@ -163,26 +167,47 @@ try {
         $defaultCat = $catFilter > 0 ? $catFilter : ((int) ($categories[0]['id'] ?? 0));
         $editing = [
             'id' => 0, 'category_id' => $defaultCat, 'name' => '', 'description' => '',
-            'price' => '', 'photo' => null, 'glyph' => '☕', 'card_color' => 'c1', 'sort_order' => 0, 'is_active' => 1,
+            'price' => '', 'photo' => null, 'glyph' => '', 'card_color' => 'c1', 'sort_order' => 0, 'is_active' => 1,
         ];
     }
 
     if ($editing === null) {
+        $searchLike = $searchQuery !== '' ? '%' . $searchQuery . '%' : null;
+
         if ($catFilter > 0) {
-            $stmt = db()->prepare('
-                SELECT p.*, c.name AS category_name
+            $sql = '
+                SELECT p.*, c.name AS category_name, c.icon AS category_icon
                 FROM products p JOIN categories c ON c.id = p.category_id
                 WHERE p.category_id = ?
-                ORDER BY p.sort_order, p.id
-            ');
-            $stmt->execute([$catFilter]);
+            ';
+            $params = [$catFilter];
+            if ($searchLike !== null) {
+                $sql .= ' AND (p.name LIKE ? OR p.description LIKE ? OR c.name LIKE ?)';
+                $params[] = $searchLike;
+                $params[] = $searchLike;
+                $params[] = $searchLike;
+            }
+            $sql .= ' ORDER BY p.sort_order, p.id';
+            $stmt = db()->prepare($sql);
+            $stmt->execute($params);
             $products = $stmt->fetchAll();
         } else {
-            $products = db()->query('
-                SELECT p.*, c.name AS category_name
-                FROM products p JOIN categories c ON c.id = p.category_id
-                ORDER BY c.sort_order, p.sort_order, p.id
-            ')->fetchAll();
+            if ($searchLike !== null) {
+                $stmt = db()->prepare('
+                    SELECT p.*, c.name AS category_name, c.icon AS category_icon
+                    FROM products p JOIN categories c ON c.id = p.category_id
+                    WHERE p.name LIKE ? OR p.description LIKE ? OR c.name LIKE ?
+                    ORDER BY c.sort_order, p.sort_order, p.id
+                ');
+                $stmt->execute([$searchLike, $searchLike, $searchLike]);
+                $products = $stmt->fetchAll();
+            } else {
+                $products = db()->query('
+                    SELECT p.*, c.name AS category_name, c.icon AS category_icon
+                    FROM products p JOIN categories c ON c.id = p.category_id
+                    ORDER BY c.sort_order, p.sort_order, p.id
+                ')->fetchAll();
+            }
         }
     }
 } catch (Throwable $e) {
@@ -238,8 +263,9 @@ require __DIR__ . '/includes/header.php';
       <label>Fiyat (₺, boş bırakılabilir)</label>
       <input type="text" name="price" value="<?= $editing['price'] !== null && $editing['price'] !== '' ? htmlspecialchars((string)$editing['price']) : '' ?>" placeholder="örn. 145">
 
-      <label>Emoji (fotoğraf yoksa kart üzerinde gösterilir)</label>
-      <input type="text" name="glyph" maxlength="8" value="<?= htmlspecialchars($editing['glyph']) ?>">
+      <?php $editingCatIcon = $catIconMap[(int) $editing['category_id']] ?? '☕'; ?>
+      <label>Ürün emojisi (opsiyonel — fotoğrafsız kartta görünür)</label>
+      <?php render_product_glyph_picker((string) ($editing['glyph'] ?? ''), $editingCatIcon); ?>
 
       <label>Fotoğraf (JPG/PNG/WEBP, opsiyonel)</label>
       <?php if (!empty($editing['photo'])): ?>
@@ -263,11 +289,12 @@ require __DIR__ . '/includes/header.php';
       <?php
         $hasExistingPhoto = !empty($editing['photo']);
         $previewPhotoUrl = $hasExistingPhoto ? '../uploads/products/' . $editing['photo'] : '';
+        $editingCatIcon = $catIconMap[(int) $editing['category_id']] ?? '☕';
       ?>
       <div class="card-preview m-card <?= htmlspecialchars($editing['card_color'] ?: 'c1') ?>" id="cardPreview" aria-hidden="true">
         <div>
           <div class="thumb" id="cardPreviewThumb"<?= $hasExistingPhoto ? ' style="background-image:url(\'' . htmlspecialchars($previewPhotoUrl, ENT_QUOTES, 'UTF-8') . '\')"' : ' hidden' ?>></div>
-          <div class="glyph" id="cardPreviewGlyph"<?= $hasExistingPhoto ? ' hidden' : '' ?>><?= htmlspecialchars($editing['glyph'] ?: '☕') ?></div>
+          <div class="glyph" id="cardPreviewGlyph"<?= $hasExistingPhoto ? ' hidden' : '' ?>><?= htmlspecialchars($editing['glyph'] ?: $editingCatIcon) ?></div>
           <h4 id="cardPreviewName"><?= htmlspecialchars($editing['name'] !== '' ? $editing['name'] : 'Örnek ürün') ?></h4>
           <p id="cardPreviewNote"><?= $hasExistingPhoto ? 'Fotoğraflı kart önizlemesi' : 'Seçtiğin renk menüde böyle görünür' ?></p>
         </div>
@@ -306,7 +333,11 @@ require __DIR__ . '/includes/header.php';
         var box = document.getElementById('cardColorSwatches');
         var preview = document.getElementById('cardPreview');
         var nameInput = document.querySelector('input[name="name"]');
-        var glyphInput = document.querySelector('input[name="glyph"]');
+        var glyphInput = document.getElementById('glyphInput');
+        var glyphPicker = document.getElementById('glyphPicker');
+        var glyphPickerBtn = document.getElementById('glyphPickerBtn');
+        var glyphHint = document.getElementById('glyphHint');
+        var categorySelect = document.querySelector('select[name="category_id"]');
         var photoInput = document.getElementById('photoInput');
         var removeChk = document.getElementById('removePhotoChk');
         var previewName = document.getElementById('cardPreviewName');
@@ -314,8 +345,63 @@ require __DIR__ . '/includes/header.php';
         var previewThumb = document.getElementById('cardPreviewThumb');
         var previewNote = document.getElementById('cardPreviewNote');
         var existingUrl = <?= json_encode($previewPhotoUrl, JSON_UNESCAPED_SLASHES) ?>;
+        var catIcons = <?= json_encode($catIconMap, JSON_UNESCAPED_UNICODE) ?>;
         var objectUrl = null;
-        if (!box || !preview) return;
+
+        function fallbackIcon(){
+          var catId = categorySelect ? categorySelect.value : null;
+          return (catId && catIcons[catId]) ? catIcons[catId] : '☕';
+        }
+        function refreshGlyphPreview(){
+          var chosen = glyphInput && glyphInput.value.trim();
+          if (previewGlyph) previewGlyph.textContent = chosen || fallbackIcon();
+          if (glyphPickerBtn) glyphPickerBtn.textContent = chosen || fallbackIcon();
+          if (glyphHint) {
+            glyphHint.textContent = chosen
+              ? 'Ürüne özel emoji seçildi.'
+              : 'Boş bırakılırsa kategori ikonu kullanılır: ' + fallbackIcon();
+          }
+          if (glyphPicker) {
+            glyphPicker.querySelectorAll('.icon-opt:not(.icon-opt-reset)').forEach(function(opt){
+              opt.classList.toggle('selected', !chosen ? false : opt.textContent === chosen);
+            });
+          }
+        }
+
+        function closeGlyphPanel(){
+          if (!glyphPicker) return;
+          var panel = glyphPicker.querySelector('.icon-picker-panel');
+          if (panel) {
+            panel.hidden = true;
+            if (glyphPickerBtn) glyphPickerBtn.setAttribute('aria-expanded', 'false');
+          }
+        }
+
+        if (glyphPicker) {
+          document.addEventListener('click', function(e){
+            var label = e.target.closest('.glyph-picker-label');
+            var btn = e.target.closest('#glyphPicker .icon-picker-btn');
+            if (label || btn) {
+              var panel = glyphPicker.querySelector('.icon-picker-panel');
+              if (!panel) return;
+              var willOpen = panel.hidden;
+              document.querySelectorAll('.icon-picker-panel').forEach(function(p){
+                if (p !== panel) p.hidden = true;
+              });
+              panel.hidden = !willOpen;
+              if (glyphPickerBtn) glyphPickerBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+              return;
+            }
+            var opt = e.target.closest('#glyphPicker .icon-opt');
+            if (opt) {
+              glyphInput.value = opt.dataset.reset ? '' : opt.textContent.trim();
+              closeGlyphPanel();
+              refreshGlyphPreview();
+              return;
+            }
+            if (!e.target.closest('#glyphPicker')) closeGlyphPanel();
+          });
+        }
 
         function showPhoto(url){
           if (!previewThumb || !previewGlyph) return;
@@ -333,6 +419,7 @@ require __DIR__ . '/includes/header.php';
         }
 
         function setColor(key){
+          if (!box || !preview) return;
           box.querySelectorAll('.swatch-opt').forEach(function(el){ el.classList.remove('checked'); });
           var opt = box.querySelector('input[value="' + key + '"]');
           if (opt) {
@@ -343,25 +430,25 @@ require __DIR__ . '/includes/header.php';
           preview.className = 'card-preview m-card ' + key;
         }
 
-        box.addEventListener('change', function(e){
-          if (e.target && e.target.name === 'card_color') setColor(e.target.value);
-        });
-        box.addEventListener('click', function(e){
-          var label = e.target.closest('.swatch-opt');
-          if (!label) return;
-          var input = label.querySelector('input[name="card_color"]');
-          if (input) setColor(input.value);
-        });
+        if (box) {
+          box.addEventListener('change', function(e){
+            if (e.target && e.target.name === 'card_color') setColor(e.target.value);
+          });
+          box.addEventListener('click', function(e){
+            var swatch = e.target.closest('.swatch-opt');
+            if (!swatch) return;
+            var input = swatch.querySelector('input[name="card_color"]');
+            if (input) setColor(input.value);
+          });
+        }
 
         if (nameInput && previewName) {
           nameInput.addEventListener('input', function(){
             previewName.textContent = nameInput.value.trim() || 'Örnek ürün';
           });
         }
-        if (glyphInput && previewGlyph) {
-          glyphInput.addEventListener('input', function(){
-            previewGlyph.textContent = glyphInput.value.trim() || '☕';
-          });
+        if (categorySelect && previewGlyph) {
+          categorySelect.addEventListener('change', refreshGlyphPreview);
         }
 
         if (photoInput) {
@@ -407,7 +494,7 @@ require __DIR__ . '/includes/header.php';
 
       <div style="display:flex; gap:10px; margin-top:20px;">
         <button class="btn" type="submit">Kaydet</button>
-        <a class="btn ghost" href="products.php<?= $catFilter ? '?cat=' . $catFilter : '' ?>">Vazgeç</a>
+        <a class="btn ghost" href="products.php<?= $catFilter ? '?cat=' . $catFilter : '' ?><?= $searchQuery !== '' ? ($catFilter ? '&' : '?') . 'q=' . rawurlencode($searchQuery) : '' ?>">Vazgeç</a>
       </div>
     </form>
   </div>
@@ -417,9 +504,11 @@ require __DIR__ . '/includes/header.php';
 
   <div class="page-head">
     <div>
-      <h1>Ürünler<?= $filterName !== '' ? ' · ' . htmlspecialchars($filterName) : '' ?></h1>
+      <h1>Ürünler<?= $filterName !== '' ? ' · ' . htmlspecialchars($filterName) : '' ?><?= $searchQuery !== '' ? ' · Arama' : '' ?></h1>
       <p class="muted" style="margin:8px 0 0;">
-        <?php if ($canReorder): ?>
+        <?php if ($searchQuery !== ''): ?>
+          “<?= htmlspecialchars($searchQuery) ?>” için <?= count($products) ?> sonuç<?= $canReorder ? '' : ($catFilter > 0 ? ' — arama sırasında sıralama kapalı.' : '') ?>.
+        <?php elseif ($canReorder): ?>
           Bu kategorideki ürünleri sürükleyerek sırala; müşteri menüde aynı sırayı görür.
         <?php else: ?>
           Sıralamak için önce bir kategori seç (ör. Kahve).
@@ -443,12 +532,22 @@ require __DIR__ . '/includes/header.php';
 
   <?php if ($categories): ?>
   <div class="filter-row">
-    <a class="filter-pill <?= $catFilter === 0 ? 'active' : '' ?>" href="products.php">Tümü</a>
+    <a class="filter-pill <?= $catFilter === 0 ? 'active' : '' ?>" href="products.php<?= $searchQuery !== '' ? '?q=' . rawurlencode($searchQuery) : '' ?>">Tümü</a>
     <?php foreach ($categories as $c): ?>
-      <a class="filter-pill <?= $catFilter === (int) $c['id'] ? 'active' : '' ?>" href="products.php?cat=<?= (int) $c['id'] ?>"><?= htmlspecialchars($c['name']) ?></a>
+      <a class="filter-pill <?= $catFilter === (int) $c['id'] ? 'active' : '' ?>" href="products.php?cat=<?= (int) $c['id'] ?><?= $searchQuery !== '' ? '&q=' . rawurlencode($searchQuery) : '' ?>"><?= htmlspecialchars($c['name']) ?></a>
     <?php endforeach; ?>
   </div>
   <?php endif; ?>
+
+  <form method="get" class="search-row" role="search">
+    <?php if ($catFilter > 0): ?>
+      <input type="hidden" name="cat" value="<?= (int) $catFilter ?>">
+    <?php endif; ?>
+    <input type="search" name="q" value="<?= htmlspecialchars($searchQuery) ?>" placeholder="Ürün ara (ad, açıklama, kategori)…" aria-label="Ürün ara">
+    <?php if ($searchQuery !== ''): ?>
+      <a class="btn ghost small" href="products.php<?= $catFilter ? '?cat=' . (int) $catFilter : '' ?>">Temizle</a>
+    <?php endif; ?>
+  </form>
 
   <?php foreach ($products as $p): $fid = 'p' . (int)$p['id']; ?>
   <form id="del-<?= $fid ?>" method="post" action="products.php" onsubmit="return confirm('Bu ürünü silmek istediğine emin misin?');">
@@ -474,7 +573,7 @@ require __DIR__ . '/includes/header.php';
       </thead>
       <tbody id="<?= $canReorder ? 'productSortBody' : '' ?>">
       <?php if (!$products): ?>
-        <tr><td colspan="<?= $canReorder ? '6' : '6' ?>" class="empty">Bu görünümde ürün yok.</td></tr>
+        <tr><td colspan="<?= $canReorder ? '6' : '6' ?>" class="empty"><?= $searchQuery !== '' ? 'Aramanla eşleşen ürün bulunamadı.' : 'Bu görünümde ürün yok.' ?></td></tr>
       <?php endif; ?>
       <?php foreach ($products as $p): $fid = 'p' . (int)$p['id']; ?>
         <tr class="<?= $canReorder ? 'sort-row' : '' ?>" data-id="<?= (int) $p['id'] ?>">
@@ -487,7 +586,7 @@ require __DIR__ . '/includes/header.php';
             <?php if (!empty($p['photo'])): ?>
               <img class="thumb-sm" src="../uploads/products/<?= htmlspecialchars($p['photo']) ?>" alt="">
             <?php else: ?>
-              <div class="thumb-sm" style="display:flex; align-items:center; justify-content:center; font-size:20px;"><?= $p['glyph'] ?></div>
+              <div class="thumb-sm" style="display:flex; align-items:center; justify-content:center; font-size:20px;"><?= htmlspecialchars($p['glyph'] ?: ($p['category_icon'] ?? '☕')) ?></div>
             <?php endif; ?>
           </td>
           <td><?= htmlspecialchars($p['name']) ?><br><span class="muted"><?= htmlspecialchars($p['description']) ?></span></td>
@@ -497,7 +596,7 @@ require __DIR__ . '/includes/header.php';
           <td><?= $p['price'] !== null ? number_format((float)$p['price'], 2, ',', '.') . ' ₺' : '—' ?></td>
           <td><?= $p['is_active'] ? '✅ Görünür' : '🚫 Gizli' ?></td>
           <td class="actions">
-            <a class="btn small ghost" href="products.php?edit=<?= (int) $p['id'] ?><?= $catFilter ? '&cat=' . $catFilter : '' ?>">Düzenle</a>
+            <a class="btn small ghost" href="products.php?edit=<?= (int) $p['id'] ?><?= $catFilter ? '&cat=' . $catFilter : '' ?><?= $searchQuery !== '' ? '&q=' . rawurlencode($searchQuery) : '' ?>">Düzenle</a>
             <button form="del-<?= $fid ?>" class="btn small danger" type="submit">Sil</button>
           </td>
         </tr>
