@@ -100,14 +100,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $description = trim($_POST['description'] ?? '');
             $priceRaw    = trim($_POST['price'] ?? '');
             $price       = $priceRaw === '' ? null : (float) str_replace(',', '.', $priceRaw);
-            $glyphRaw    = trim($_POST['glyph'] ?? '');
-            $glyph       = $glyphRaw !== '' ? $glyphRaw : null; // boşsa menüde kategori ikonu kullanılır
-            $cardColor   = in_array($_POST['card_color'] ?? '', array_keys($colors), true) ? $_POST['card_color'] : 'c1';
-            $isActive    = isset($_POST['is_active']) ? 1 : 0;
 
             if ($name === '' || $categoryId <= 0) {
                 throw new RuntimeException('Ürün adı ve kategori zorunlu.');
             }
+
+            $catIconStmt = db()->prepare('SELECT icon FROM categories WHERE id = ?');
+            $catIconStmt->execute([$categoryId]);
+            $categoryIcon = trim((string) ($catIconStmt->fetchColumn() ?: '☕')) ?: '☕';
+            $glyph       = normalize_product_glyph($_POST['glyph'] ?? '', $categoryIcon);
+            $cardColor   = in_array($_POST['card_color'] ?? '', array_keys($colors), true) ? $_POST['card_color'] : 'c1';
+            $isActive    = isset($_POST['is_active']) ? 1 : 0;
 
             $newPhoto = handle_photo_upload($_FILES['photo'] ?? []);
             $removePhoto = !empty($_POST['remove_photo']);
@@ -163,6 +166,12 @@ try {
         $stmt = db()->prepare('SELECT * FROM products WHERE id = ?');
         $stmt->execute([(int) $_GET['edit']]);
         $editing = $stmt->fetch() ?: null;
+        if ($editing) {
+            $catIcon = $catIconMap[(int) $editing['category_id']] ?? '☕';
+            if (normalize_product_glyph($editing['glyph'] ?? '', $catIcon) === null) {
+                $editing['glyph'] = '';
+            }
+        }
     } elseif (isset($_GET['new'])) {
         $defaultCat = $catFilter > 0 ? $catFilter : ((int) ($categories[0]['id'] ?? 0));
         $editing = [
@@ -294,7 +303,7 @@ require __DIR__ . '/includes/header.php';
       <div class="card-preview m-card <?= htmlspecialchars($editing['card_color'] ?: 'c1') ?>" id="cardPreview" aria-hidden="true">
         <div>
           <div class="thumb" id="cardPreviewThumb"<?= $hasExistingPhoto ? ' style="background-image:url(\'' . htmlspecialchars($previewPhotoUrl, ENT_QUOTES, 'UTF-8') . '\')"' : ' hidden' ?>></div>
-          <div class="glyph" id="cardPreviewGlyph"<?= $hasExistingPhoto ? ' hidden' : '' ?>><?= htmlspecialchars($editing['glyph'] ?: $editingCatIcon) ?></div>
+          <div class="glyph" id="cardPreviewGlyph"<?= $hasExistingPhoto ? ' hidden' : '' ?>><?= htmlspecialchars(display_product_glyph($editing['glyph'] ?? '', $editingCatIcon)) ?></div>
           <h4 id="cardPreviewName"><?= htmlspecialchars($editing['name'] !== '' ? $editing['name'] : 'Örnek ürün') ?></h4>
           <p id="cardPreviewNote"><?= $hasExistingPhoto ? 'Fotoğraflı kart önizlemesi' : 'Seçtiğin renk menüde böyle görünür' ?></p>
         </div>
@@ -359,7 +368,7 @@ require __DIR__ . '/includes/header.php';
           if (glyphHint) {
             glyphHint.textContent = chosen
               ? 'Ürüne özel emoji seçildi.'
-              : 'Boş bırakılırsa kategori ikonu kullanılır: ' + fallbackIcon();
+              : 'Seçilmezse kategori emojisi kullanılır: ' + fallbackIcon();
           }
           if (glyphPicker) {
             glyphPicker.querySelectorAll('.icon-opt:not(.icon-opt-reset)').forEach(function(opt){
@@ -586,7 +595,7 @@ require __DIR__ . '/includes/header.php';
             <?php if (!empty($p['photo'])): ?>
               <img class="thumb-sm" src="../uploads/products/<?= htmlspecialchars($p['photo']) ?>" alt="">
             <?php else: ?>
-              <div class="thumb-sm" style="display:flex; align-items:center; justify-content:center; font-size:20px;"><?= htmlspecialchars($p['glyph'] ?: ($p['category_icon'] ?? '☕')) ?></div>
+              <div class="thumb-sm" style="display:flex; align-items:center; justify-content:center; font-size:20px;"><?= htmlspecialchars(display_product_glyph($p['glyph'] ?? '', $p['category_icon'] ?? '☕')) ?></div>
             <?php endif; ?>
           </td>
           <td><?= htmlspecialchars($p['name']) ?><br><span class="muted"><?= htmlspecialchars($p['description']) ?></span></td>

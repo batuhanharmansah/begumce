@@ -31,6 +31,32 @@ function category_icons(): array
 }
 
 /**
+ * Ürün glyph'i boş veya kategori ikonuyla aynıysa NULL (kategori fallback).
+ */
+function normalize_product_glyph(?string $glyph, string $categoryIcon): ?string
+{
+    $glyph = trim((string) $glyph);
+    $categoryIcon = trim($categoryIcon) !== '' ? trim($categoryIcon) : '☕';
+    if ($glyph === '' || $glyph === $categoryIcon) {
+        return null;
+    }
+    return $glyph;
+}
+
+/**
+ * Menü / admin önizleme — glyph yoksa kategori ikonu.
+ */
+function display_product_glyph(?string $glyph, string $categoryIcon): string
+{
+    $glyph = trim((string) $glyph);
+    if ($glyph !== '') {
+        return $glyph;
+    }
+    $categoryIcon = trim($categoryIcon);
+    return $categoryIcon !== '' ? $categoryIcon : '☕';
+}
+
+/**
  * Gizli input + tıklanabilir emoji ızgarası basar.
  * Compact ve full modda da ızgara varsayılan kapalıdır; toggle ile açılır.
  *
@@ -103,7 +129,7 @@ function render_product_glyph_picker(string $glyph, string $categoryIcon): void
         <span class="glyph-picker-label">İkon seç ▼</span>
       </div>
       <p class="muted" id="glyphHint" style="margin-top:6px; font-size:12px;">
-        <?= $glyph !== '' ? 'Ürüne özel emoji seçildi.' : 'Boş bırakılırsa kategori ikonu kullanılır: ' . htmlspecialchars($categoryIcon) ?>
+        <?= $glyph !== '' ? 'Ürüne özel emoji seçildi.' : 'Seçilmezse kategori emojisi kullanılır: ' . htmlspecialchars($categoryIcon) ?>
       </p>
     </div>
     <?php

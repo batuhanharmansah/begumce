@@ -11,6 +11,7 @@
  * örnek menüyle (fallback) sayfa yine de boş görünmez.
  */
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/admin/includes/icons.php';
 
 function fiyat($p): ?string {
     if ($p === null || $p === '') return null; // fiyat girilmemişse kartta hiç gösterilmez
@@ -185,7 +186,7 @@ $pageDesc = $selectedCat
               <?php if (!empty($item['photo'])): ?>
                 <div class="thumb" style="background-image:url('uploads/products/<?= htmlspecialchars($item['photo']) ?>')"></div>
               <?php else: ?>
-                <div class="glyph"><?= $item['glyph'] ?: $selectedCat['icon'] ?></div>
+                <div class="glyph"><?= display_product_glyph($item['glyph'] ?? '', $selectedCat['icon']) ?></div>
               <?php endif; ?>
               <h4><?= htmlspecialchars($item['name']) ?></h4>
               <p><?= htmlspecialchars($item['description'] ?? '') ?></p>
