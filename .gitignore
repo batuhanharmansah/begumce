@@ -24,3 +24,5 @@ uploads/products/*
 !uploads/products/.htaccess
 uploads/categories/*
 !uploads/categories/.htaccess
+uploads/campaigns/*
+!uploads/campaigns/.htaccess

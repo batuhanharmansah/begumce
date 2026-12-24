@@ -160,6 +160,9 @@ $flash = get_flash();
     <a href="index.php" class="<?= $activeNav==='dashboard'?'active':'' ?>">Panel</a>
     <a href="categories.php" class="<?= $activeNav==='categories'?'active':'' ?>">Kategoriler</a>
     <a href="products.php" class="<?= $activeNav==='products'?'active':'' ?>">Ürünler</a>
+    <a href="campaigns.php" class="<?= $activeNav==='campaigns'?'active':'' ?>">Kampanyalar</a>
+    <a href="soldout.php" class="<?= $activeNav==='soldout'?'active':'' ?>">Tükendi</a>
+    <a href="concepts.php" class="<?= $activeNav==='concepts'?'active':'' ?>">Konseptler</a>
     <a href="settings.php" class="<?= $activeNav==='settings'?'active':'' ?>">Ayarlar</a>
     <a href="change-password.php" class="<?= $activeNav==='password'?'active':'' ?>">Şifre</a>
     <a href="logout.php">Çıkış</a>

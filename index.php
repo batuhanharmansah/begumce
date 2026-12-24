@@ -226,6 +226,8 @@ $ogImage   = $ogBaseUrl . '/assets/disaridan/hero.jpg';
 
 <!-- ============ SAĞ ALT: KONUM / TELEFON / WHATSAPP (her zaman sabit) ============ -->
 <?php require __DIR__ . '/partials/fab.php'; ?>
+<?php require __DIR__ . '/partials/campaign-popup.php'; ?>
+<?php require_once __DIR__ . '/partials/concepts.php'; render_active_concept($settings); ?>
 
 <script>
 (function(){

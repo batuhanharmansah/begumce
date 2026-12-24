@@ -352,6 +352,17 @@
   .m-card h4{font-family:'Fraunces',serif; font-weight:700; font-size:19px; margin-top:14px;}
   .m-card p{font-size:12.5px; opacity:.75; margin-top:6px; line-height:1.4;}
   .m-card .price{margin-top:14px; font-weight:700; font-size:15px;}
+  .m-card.sold-out > div:not(.sold-badge):not(.sold-note){opacity:.55; filter:grayscale(.6);}
+  .m-card .sold-badge{
+    position:absolute; top:12px; right:12px; z-index:2; padding:5px 11px; border-radius:999px;
+    background:var(--ink); color:var(--cream); font-size:11.5px; font-weight:700; letter-spacing:.02em;
+    box-shadow:0 4px 12px rgba(0,0,0,.25);
+  }
+  .m-card .bundle-note{margin-top:8px; font-size:12px; font-weight:700; line-height:1.35; padding:6px 9px; border-radius:10px; background:rgba(255,255,255,.22); border:1px dashed rgba(255,255,255,.55);}
+  .m-card.c2 .bundle-note,.m-card.c6 .bundle-note,.m-card.c7 .bundle-note,.m-card.c12 .bundle-note,.m-card.c13 .bundle-note{background:rgba(0,0,0,.07); border-color:rgba(0,0,0,.3);}
+  .m-card .camp-badge{background:#C9A227; color:var(--ink);}
+  .m-card .old-price{opacity:.6; font-weight:500; font-size:13px; margin-right:6px;}
+  .m-card .sold-note{margin-top:14px; font-size:12.5px; font-style:italic; font-weight:600; line-height:1.4;}
   /* Admin paneldeki 15 kart rengiyle birebir aynı olmalı */
   .m-card.c1{background:#FF4D75; color:var(--paper);}
   .m-card.c2{background:#D8F23C; color:var(--plum);}

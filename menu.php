@@ -27,11 +27,44 @@ try {
     $rows = $pdo->query('SELECT `key`, `value` FROM settings')->fetchAll();
     foreach ($rows as $r) { $settings[$r['key']] = $r['value']; }
 
+    // Yayındaki kampanyaların ürün fiyatları (product_id => kampanya fiyatı)
+    $campPrices = [];
+    try {
+        $cpRows = $pdo->query("
+            SELECT cp.product_id, MIN(cp.campaign_price) AS price
+            FROM campaign_products cp JOIN campaigns c ON c.id = cp.campaign_id
+            WHERE c.is_active = 1
+              AND (c.starts_on IS NULL OR c.starts_on <= CURDATE())
+              AND (c.ends_on IS NULL OR c.ends_on >= CURDATE())
+            GROUP BY cp.product_id
+        ")->fetchAll();
+        foreach ($cpRows as $r) { $campPrices[(int) $r['product_id']] = $r['price']; }
+    } catch (Throwable $e) { /* kampanya tabloları yoksa normal fiyatlar */ }
+
+    // Toplu (paket) fiyatlı yayındaki kampanyalar (product_id => [başlık, paket fiyatı])
+    $campBundles = [];
+    try {
+        $bRows = $pdo->query("
+            SELECT cp.product_id, c.title, c.bundle_price
+            FROM campaign_products cp JOIN campaigns c ON c.id = cp.campaign_id
+            WHERE c.is_active = 1 AND c.bundle_price IS NOT NULL
+              AND (c.starts_on IS NULL OR c.starts_on <= CURDATE())
+              AND (c.ends_on IS NULL OR c.ends_on >= CURDATE())
+            ORDER BY c.bundle_price DESC
+        ")->fetchAll();
+        foreach ($bRows as $r) { $campBundles[(int) $r['product_id']] = ['title' => $r['title'], 'price' => $r['bundle_price']]; }
+    } catch (Throwable $e) { /* sütun yoksa paket fiyat gösterilmez */ }
+
     $cats = $pdo->query('SELECT * FROM categories ORDER BY sort_order, id')->fetchAll();
     foreach ($cats as $cat) {
         $stmt = $pdo->prepare('SELECT * FROM products WHERE category_id = ? AND is_active = 1 ORDER BY sort_order, id');
         $stmt->execute([$cat['id']]);
         $items = $stmt->fetchAll();
+        foreach ($items as &$it) {
+            $it['campaign_price'] = $campPrices[(int) $it['id']] ?? null;
+            $it['bundle'] = $campBundles[(int) $it['id']] ?? null;
+        }
+        unset($it);
         if ($items) {
             $menu[] = [
                 'id'       => (int) $cat['id'],
@@ -181,7 +214,10 @@ $pageDesc = $selectedCat
       <div class="menu-scroll-wrap<?= count($selectedCat['items']) > 1 ? ' has-more' : '' ?>">
         <div class="menu-scroll" id="menuScroll">
           <?php foreach ($selectedCat['items'] as $item): ?>
-          <div class="m-card <?= htmlspecialchars($item['card_color'] ?? 'c1') ?>">
+          <?php $soldOut = !empty($item['is_sold_out']); ?>
+          <div class="m-card <?= htmlspecialchars($item['card_color'] ?? 'c1') ?><?= $soldOut ? ' sold-out' : '' ?>">
+            <?php if ($soldOut): ?><div class="sold-badge">Tükendi 🥺</div>
+            <?php elseif (!empty($item['campaign_price']) || !empty($item['bundle'])): ?><div class="sold-badge camp-badge"><?= empty($item['campaign_price']) ? 'Paket ✨' : 'Kampanya ✨' ?></div><?php endif; ?>
             <div>
               <?php if (!empty($item['photo'])): ?>
                 <div class="thumb" style="background-image:url('uploads/products/<?= htmlspecialchars($item['photo']) ?>')"></div>
@@ -192,7 +228,20 @@ $pageDesc = $selectedCat
               <p><?= htmlspecialchars($item['description'] ?? '') ?></p>
             </div>
             <?php $priceText = fiyat($item['price']); ?>
-            <?php if ($priceText !== null): ?>
+            <?php if ($soldOut): ?>
+            <div class="sold-note">Üzgünüz, şu an tükendi. Yakında tekrar sizinle olacak 💛</div>
+            <?php elseif (!empty($item['campaign_price'])): ?>
+            <div class="price">
+              <?php if ($priceText !== null): ?><s class="old-price"><?= $priceText ?></s><?php endif; ?>
+              <?= fiyat($item['campaign_price']) ?>
+            </div>
+            <?php if (!empty($item['bundle'])): ?>
+            <div class="bundle-note">📦 <?= htmlspecialchars($item['bundle']['title']) ?> paketiyle: <?= fiyat($item['bundle']['price']) ?></div>
+            <?php endif; ?>
+            <?php elseif (!empty($item['bundle'])): ?>
+            <?php if ($priceText !== null): ?><div class="price"><?= $priceText ?></div><?php endif; ?>
+            <div class="bundle-note">📦 <?= htmlspecialchars($item['bundle']['title']) ?>: paketle <?= fiyat($item['bundle']['price']) ?></div>
+            <?php elseif ($priceText !== null): ?>
             <div class="price"><?= $priceText ?></div>
             <?php endif; ?>
           </div>
@@ -219,6 +268,7 @@ $pageDesc = $selectedCat
       <span class="kicker">Menü</span>
       <h2 class="section-title reveal">İmza <em>lezzetler</em>.</h2>
       <p class="section-lede reveal">Bir kategori seç, o kategorideki seçkiyi gör.</p>
+      <?php require __DIR__ . '/partials/yilbasi-gecesi.php'; ?>
       <?php require __DIR__ . '/partials/ornament.php'; ?>
     </div>
   </section>
@@ -262,6 +312,8 @@ $pageDesc = $selectedCat
 
 <!-- ============ SAĞ ALT: KONUM / TELEFON / WHATSAPP (her zaman sabit) ============ -->
 <?php require __DIR__ . '/partials/fab.php'; ?>
+<?php require __DIR__ . '/partials/campaign-popup.php'; ?>
+<?php require_once __DIR__ . '/partials/concepts.php'; render_active_concept($settings); ?>
 
 <script>
 (function(){

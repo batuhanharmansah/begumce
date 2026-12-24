@@ -41,10 +41,34 @@ CREATE TABLE IF NOT EXISTS `products` (
   `card_color` VARCHAR(10) NOT NULL DEFAULT 'c1',
   `sort_order` INT UNSIGNED NOT NULL DEFAULT 0,
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `is_sold_out` TINYINT(1) NOT NULL DEFAULT 0,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT `fk_products_category`
     FOREIGN KEY (`category_id`) REFERENCES `categories`(`id`)
     ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- Kampanyalar (popup) ----------
+CREATE TABLE IF NOT EXISTS `campaigns` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `title` VARCHAR(150) NOT NULL,
+  `body` VARCHAR(600) NOT NULL DEFAULT '',
+  `photo` VARCHAR(255) NULL DEFAULT NULL,
+  `bundle_price` DECIMAL(10,2) NULL DEFAULT NULL, -- toplu/paket fiyat (boşsa yok)
+  `starts_on` DATE NULL DEFAULT NULL,
+  `ends_on` DATE NULL DEFAULT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ---------- Kampanyadaki ürünler + kampanya fiyatı ----------
+CREATE TABLE IF NOT EXISTS `campaign_products` (
+  `campaign_id` INT UNSIGNED NOT NULL,
+  `product_id` INT UNSIGNED NOT NULL,
+  `campaign_price` DECIMAL(10,2) NULL,
+  PRIMARY KEY (`campaign_id`, `product_id`),
+  CONSTRAINT `fk_cp_campaign` FOREIGN KEY (`campaign_id`) REFERENCES `campaigns`(`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_cp_product` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------- Site ayarları (adres, telefon, instagram, saatler...) ----------

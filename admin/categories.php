@@ -113,11 +113,6 @@ require __DIR__ . '/includes/header.php';
 <?php else: ?>
 
 <?php foreach ($categories as $cat): $fid = 'cat' . (int)$cat['id']; ?>
-  <form id="upd-<?= $fid ?>" method="post" action="categories.php" enctype="multipart/form-data">
-    <?= csrf_field() ?>
-    <input type="hidden" name="action" value="update">
-    <input type="hidden" name="id" value="<?= (int)$cat['id'] ?>">
-  </form>
   <form id="del-<?= $fid ?>" method="post" action="categories.php" onsubmit="return confirm('Bu kategori ve içindeki tüm ürünler silinecek. Emin misin?');">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="delete">
@@ -130,8 +125,7 @@ require __DIR__ . '/includes/header.php';
     <thead>
       <tr>
         <th style="width:36px;"></th>
-        <th>İkon</th>
-        <th>Fotoğraf</th>
+        <th></th>
         <th>Ad</th>
         <th>Ürün sayısı</th>
         <th></th>
@@ -146,31 +140,21 @@ require __DIR__ . '/includes/header.php';
         <td class="drag-cell">
           <span class="drag-handle" draggable="true" title="Sürükle" aria-label="Sürükle">⠿</span>
         </td>
-        <td style="width:56px;">
-          <div class="icon-picker">
-            <button type="button" class="icon-picker-btn"><?= htmlspecialchars($cat['icon']) ?></button>
-            <input type="hidden" form="upd-<?= $fid ?>" name="icon" value="<?= htmlspecialchars($cat['icon']) ?>">
-            <div class="icon-picker-panel" hidden>
-              <?php foreach ($emojiSet as $e): ?><button type="button" class="icon-opt"><?= $e ?></button><?php endforeach; ?>
-            </div>
-          </div>
-        </td>
-        <td style="width:150px;">
+        <td style="width:70px;">
           <?php if (!empty($cat['photo'])): ?>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <img class="thumb-sm" src="../uploads/categories/<?= htmlspecialchars($cat['photo']) ?>" alt="">
-              <label style="display:flex; align-items:center; gap:4px; font-weight:500; font-size:11.5px; margin:0;">
-                <input type="checkbox" form="upd-<?= $fid ?>" name="remove_photo" value="1" style="width:auto;"> kaldır
-              </label>
-            </div>
+            <img class="thumb-sm" src="../uploads/categories/<?= htmlspecialchars($cat['photo']) ?>" alt="">
           <?php else: ?>
-            <input type="file" form="upd-<?= $fid ?>" name="photo" accept="image/jpeg,image/png,image/webp" style="font-size:11px; padding:4px;">
+            <div class="thumb-sm" style="display:flex; align-items:center; justify-content:center; font-size:22px;"><?= htmlspecialchars($cat['icon']) ?></div>
           <?php endif; ?>
         </td>
-        <td><input form="upd-<?= $fid ?>" type="text" name="name" value="<?= htmlspecialchars($cat['name']) ?>" required></td>
+        <td><?= htmlspecialchars($cat['name']) ?></td>
         <td class="muted"><?= (int)$cat['product_count'] ?> ürün</td>
         <td class="actions">
-          <button form="upd-<?= $fid ?>" class="btn small" type="submit">Kaydet</button>
+          <button type="button" class="btn small js-edit-cat"
+                  data-id="<?= (int)$cat['id'] ?>"
+                  data-name="<?= htmlspecialchars($cat['name'], ENT_QUOTES) ?>"
+                  data-icon="<?= htmlspecialchars($cat['icon'], ENT_QUOTES) ?>"
+                  data-photo="<?= htmlspecialchars($cat['photo'] ?? '', ENT_QUOTES) ?>">Düzenle</button>
           <button form="del-<?= $fid ?>" class="btn small danger" type="submit">Sil</button>
         </td>
       </tr>
@@ -199,7 +183,10 @@ require __DIR__ . '/includes/header.php';
       </div>
 
       <label>Fotoğraf (opsiyonel — yoksa ikon kullanılır)</label>
-      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+      <div class="photo-pick">
+        <div class="photo-prev"><span>📷</span></div>
+        <label class="btn small ghost photo-btn">Fotoğraf seç<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" hidden></label>
+      </div>
 
       <label>Ad</label>
       <input type="text" name="name" required placeholder="Örn. Soğuk İçecekler" id="createCatName">
@@ -210,6 +197,56 @@ require __DIR__ . '/includes/header.php';
     </form>
   </div>
 </div>
+
+<div class="modal-backdrop" id="editCatModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editCatTitle">
+    <div class="modal-head">
+      <strong id="editCatTitle">Kategoriyi düzenle</strong>
+      <button type="button" class="modal-close" id="closeEditCat" aria-label="Kapat">×</button>
+    </div>
+    <form method="post" enctype="multipart/form-data" id="editCatForm">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="update">
+      <input type="hidden" name="id" id="editCatId" value="">
+
+      <label>Ad</label>
+      <input type="text" name="name" id="editCatName" required>
+
+      <label>İkon</label>
+      <div class="icon-picker">
+        <button type="button" class="icon-picker-btn" id="editCatIconBtn">☕</button>
+        <input type="hidden" name="icon" id="editCatIcon" value="☕">
+        <div class="icon-picker-panel" hidden>
+          <?php foreach ($emojiSet as $e): ?><button type="button" class="icon-opt"><?= $e ?></button><?php endforeach; ?>
+        </div>
+      </div>
+
+      <label>Fotoğraf</label>
+      <div class="photo-pick">
+        <div class="photo-prev" id="editCatPrev"><span>📷</span></div>
+        <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-start;">
+          <label class="btn small photo-btn">Fotoğrafı değiştir<input type="file" name="photo" id="editCatFile" accept="image/jpeg,image/png,image/webp" hidden></label>
+          <label id="editCatRemoveWrap" style="display:none; align-items:center; gap:6px; font-weight:500; font-size:13px; margin:0;">
+            <input type="checkbox" name="remove_photo" value="1" id="editCatRemove" style="width:auto;"> Fotoğrafı kaldır (ikon kullanılsın)
+          </label>
+          <span class="muted" id="editCatFileName" style="font-size:12px;"></span>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:18px;">
+        <button class="btn" type="submit">Kaydet</button>
+        <button class="btn ghost" type="button" id="cancelEditCat">Vazgeç</button>
+      </div>
+    </form>
+  </div>
+</div>
+<style>
+  .photo-pick{display:flex; align-items:center; gap:14px; margin-top:4px;}
+  .photo-prev{width:96px; height:96px; flex:0 0 auto; border-radius:16px; background:#f3ece0 center/cover no-repeat; border:1px dashed rgba(0,0,0,.2); display:flex; align-items:center; justify-content:center; font-size:30px;}
+  .photo-prev.has{border-style:solid; border-color:rgba(201,162,39,.6);}
+  .photo-prev.has span{display:none;}
+  .photo-btn{cursor:pointer; display:inline-block;}
+</style>
 
 <?php endif; ?>
 <script>
@@ -277,6 +314,79 @@ require __DIR__ . '/includes/header.php';
       else closeAllPanels();
     }
   });
+
+  // ---------- Düzenle penceresi + fotoğraf önizleme ----------
+  var MAX_BYTES = 5 * 1024 * 1024;
+  var editModal = document.getElementById('editCatModal');
+  var editPrev = document.getElementById('editCatPrev');
+  var editFile = document.getElementById('editCatFile');
+  var editRemove = document.getElementById('editCatRemove');
+  var editRemoveWrap = document.getElementById('editCatRemoveWrap');
+  var editFileName = document.getElementById('editCatFileName');
+  var editExisting = '';
+
+  function setPrev(el, url){
+    if (!el) return;
+    if (url) { el.style.backgroundImage = 'url("' + url + '")'; el.classList.add('has'); }
+    else { el.style.backgroundImage = ''; el.classList.remove('has'); }
+  }
+  function openEdit(btn){
+    document.getElementById('editCatId').value = btn.dataset.id;
+    document.getElementById('editCatName').value = btn.dataset.name;
+    document.getElementById('editCatIcon').value = btn.dataset.icon;
+    document.getElementById('editCatIconBtn').textContent = btn.dataset.icon;
+    editExisting = btn.dataset.photo ? '../uploads/categories/' + btn.dataset.photo : '';
+    editFile.value = '';
+    editRemove.checked = false;
+    editFileName.textContent = '';
+    editRemoveWrap.style.display = editExisting ? 'flex' : 'none';
+    setPrev(editPrev, editExisting);
+    editModal.classList.add('open');
+    editModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
+  }
+  function closeEdit(){
+    if (!editModal) return;
+    editModal.classList.remove('open');
+    editModal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('modal-open');
+    closeAllPanels();
+  }
+  document.querySelectorAll('.js-edit-cat').forEach(function(b){
+    b.addEventListener('click', function(){ openEdit(b); });
+  });
+  ['closeEditCat','cancelEditCat'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('click', closeEdit);
+  });
+  if (editModal) editModal.addEventListener('click', function(e){ if (e.target === editModal) closeEdit(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && editModal && editModal.classList.contains('open')) closeEdit();
+  });
+
+  // Dosya seçilince önizleme + 5MB kontrolü (hem düzenle hem yeni kategori)
+  function wirePhotoInput(input, prevEl, nameEl, onPick){
+    if (!input) return;
+    input.addEventListener('change', function(){
+      var f = input.files && input.files[0];
+      if (!f) { if (onPick) onPick(false); return; }
+      if (f.size > MAX_BYTES) {
+        alert('Fotoğraf 5 MB\'dan büyük (' + (f.size/1048576).toFixed(1) + ' MB). Lütfen daha küçük bir fotoğraf seç.');
+        input.value = '';
+        return;
+      }
+      setPrev(prevEl, URL.createObjectURL(f));
+      if (nameEl) nameEl.textContent = f.name;
+      if (onPick) onPick(true);
+    });
+  }
+  wirePhotoInput(editFile, editPrev, editFileName, function(picked){ if (picked) editRemove.checked = false; });
+  if (editRemove) editRemove.addEventListener('change', function(){
+    if (editRemove.checked) { editFile.value = ''; editFileName.textContent = ''; setPrev(editPrev, ''); }
+    else setPrev(editPrev, editExisting);
+  });
+  var createFile = document.querySelector('#createCatModal input[type=file]');
+  wirePhotoInput(createFile, document.querySelector('#createCatModal .photo-prev'), null, null);
 
   // ---------- Sürükle-bırak sıralama ----------
   var tbody = document.getElementById('catSortBody');
